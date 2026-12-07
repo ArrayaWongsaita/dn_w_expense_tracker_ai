@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { UserModule } from './user/user.module.js';
 import { HashModule } from './hash/hash.module.js';
 import { TokenModule } from './token/token.module.js';
+import { TransactionModule } from './transaction/transaction.module.js';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { TokenModule } from './token/token.module.js';
     UserModule,
     HashModule,
     TokenModule,
+    TransactionModule,
   ],
   controllers: [],
   providers: [
