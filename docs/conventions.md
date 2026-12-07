@@ -196,9 +196,10 @@ type XxxActionResult =
 ## Form
 
 - ใช้ react-hook-form + `zodResolver(schema)` ระบุ generic ครบ `useForm<FormInput, unknown, FormValues>`
-- `mode: 'onTouched'` และกำหนด `defaultValues` ทุก field เป็น `''`
+- `mode: 'onTouched'` และกำหนด `defaultValues` ของช่องข้อความเป็น `''` ช่องอื่นใช้ค่าเริ่มต้นตามชนิดของมัน เช่นตัวเลือกชนิดรายการเริ่มที่ `'EXPENSE'`
 - `<form noValidate>` ปิด validation ของ browser ให้ zod จัดการ
 - แต่ละ field ใช้ `Controller` + `Field` ของ shadcn
+- ชุดตัวเลือกที่มี 2–3 ตัวใช้ `RadioGroup` ใน `FieldSet` + `FieldLegend` แล้วห่อแต่ละตัวด้วย `Field orientation="horizontal"`
 
 ```tsx
 <Controller
