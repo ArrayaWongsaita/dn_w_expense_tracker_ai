@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { AppConfigModule } from './config/app-config.module.js';
+import { PersistenceModule } from './persistence/persistence.module.js';
 
-@Module({})
+@Module({
+  imports: [AppConfigModule, PersistenceModule],
+})
 export class AppModule {}
