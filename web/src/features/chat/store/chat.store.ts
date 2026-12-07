@@ -133,6 +133,8 @@ export const useChatStore = create<ChatStore>()((set, get) => {
     }
 
     if (result.ok) {
+      // A refusal is only worth showing until the next command works.
+      set({ error: null });
       return true;
     }
 

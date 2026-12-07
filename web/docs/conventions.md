@@ -199,6 +199,7 @@ type XxxActionResult =
 - `store/chat.store.ts` เป็นเจ้าของ socket ทั้งตัว สร้างใน `connect()` ไม่ใช่ตอน render และเก็บไว้นอก state ของ zustand สถานะและคำสั่ง `connect`, `disconnect`, `send`, `decide`, `reset` อยู่ใน store เดียวกัน component แค่อ่านค่าที่ต้องใช้
 - `components/chat-connection.tsx` เป็นที่เดียวที่เรียก `connect()`/`disconnect()` และเป็นที่เดียวที่ `router.refresh()` ตาม `dataVersion` ใน transition เหมือนการเปลี่ยนข้อมูลอื่น
 - ข้อความ error จาก ack และจาก `chat:error` แปลเป็นภาษาไทยใน store component ไม่ต้องแปลซ้ำ
+- การ์ดขออนุญาตใช้ `formatAmount` / `formatDate` จาก `features/transaction/format` (และ type `Transaction`) ร่วมกับ feature รายการ เพราะเป็นข้อมูลชุดเดียวกัน ถ้ารูปแบบตัวเลขหรือวันที่เปลี่ยน แก้ที่เดียวนั้น
 - ห้าม log ตัวตั๋วหรือข้อความแชท
 
 ## Server Actions
