@@ -28,13 +28,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.error(exception);
     }
 
-    // The response has already started, so its status and body can't change.
+    // response เริ่มส่งไปแล้ว status และ body จึงเปลี่ยนไม่ได้
     if (res.headersSent) {
       res.end();
       return;
     }
 
-    // RFC 6750: a 401 for a missing or bad bearer token names the scheme.
+    // RFC 6750: 401 สำหรับ bearer token ที่ขาดหรือผิดต้องระบุชื่อ scheme
     if (
       exception instanceof DomainError &&
       exception.code === 'UNAUTHENTICATED'
@@ -82,14 +82,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
     ) as Partial<ErrorBody>;
 
     return {
-      // Without an explicit code, use the status name, e.g. 404 -> NOT_FOUND.
+      // ถ้าไม่มี code ระบุไว้ ใช้ชื่อ status เช่น 404 -> NOT_FOUND
       code: code ?? HttpStatus[status] ?? 'HTTP_ERROR',
       message: exception.message,
       ...(details && { details }),
     };
   }
 
-  // Nest keeps the body parser's original error as the exception's cause.
+  // Nest เก็บ error เดิมของ body parser ไว้เป็น cause ของ exception
   private isInvalidJson(exception: HttpException): boolean {
     const cause = exception.cause as { type?: unknown } | undefined;
     return cause?.type === 'entity.parse.failed';

@@ -15,14 +15,14 @@ export type RegisterActionResult =
   | {
       ok: false;
       fieldErrors: RegisterFieldErrors;
-      // An error that belongs to no single field, shown above the form.
+      // error ที่ไม่ได้เป็นของ field ไหนเลย แสดงเหนือฟอร์ม
       formError?: string;
     };
 
 const FORM_ERROR = 'สมัครใช้งานไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
 
-// A Server Action is a public endpoint: anyone can call it without the form,
-// so the input is untrusted and validated again here.
+// Server Action คือ endpoint สาธารณะ ใครก็เรียกได้โดยไม่ผ่านฟอร์ม input จึงไม่
+// ไว้ใจได้ และต้อง validate ซ้ำที่นี่
 export async function registerAction(
   input: unknown,
 ): Promise<RegisterActionResult> {
@@ -43,8 +43,8 @@ export async function registerAction(
 
   const { email, password } = parsed.data;
 
-  // Never throw from here: the client would get a generic error instead of a
-  // result it can show.
+  // ห้าม throw จากตรงนี้เด็ดขาด ไม่อย่างนั้นฝั่ง client จะได้ error กว้าง ๆ
+  // แทนผลลัพธ์ที่เอาไปแสดงได้
   try {
     await registerUser({ email, password });
   } catch (error) {
@@ -56,7 +56,7 @@ export async function registerAction(
 
 function toFailure(error: unknown): RegisterActionResult {
   if (!(error instanceof ApiError)) {
-    // Not from the API layer: log the type only, the value may hold the input.
+    // ไม่ได้มาจาก layer API: log แค่ชนิด เพราะตัวค่าอาจมี input อยู่
     console.error('registerAction: unexpected error', typeof error);
     return { ok: false, fieldErrors: {}, formError: FORM_ERROR };
   }
@@ -73,7 +73,7 @@ function toFailure(error: unknown): RegisterActionResult {
     }
   }
 
-  // Status and code only; ApiError carries no request data.
+  // เอาแค่ status กับ code เพราะ ApiError ไม่มีข้อมูลของ request ติดมา
   console.error(`registerAction: API error ${error.status} ${error.code}`);
   return { ok: false, fieldErrors: {}, formError: FORM_ERROR };
 }

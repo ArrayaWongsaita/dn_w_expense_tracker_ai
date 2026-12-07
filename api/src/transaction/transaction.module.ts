@@ -8,5 +8,7 @@ import { TransactionService } from './transaction.service.js';
   imports: [PersistenceModule],
   controllers: [TransactionController],
   providers: [TransactionService, TransactionRepository],
+  // chat tool อ่านและเขียนผ่าน service นี้
+  exports: [TransactionService],
 })
 export class TransactionModule {}

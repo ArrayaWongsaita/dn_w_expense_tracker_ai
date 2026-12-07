@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// Checked before the query because the column is a Postgres uuid: any other
-// string makes Prisma throw, which would surface as a 500.
+// ตรวจก่อน query เพราะคอลัมน์เป็น Postgres uuid: สตริงอื่นทำให้ Prisma
+// throw ซึ่งจะกลายเป็น 500
 export const transactionIdParamsSchema = z.object({
   id: z.uuid('Transaction id must be a valid UUID'),
 });

@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { emailSchema } from './email.schema';
 
-// Mirrors the rules of POST /auth/register in the api repo; the API stays the
-// source of truth.
+// เขียนกฎให้ตรงกับ POST /auth/register ใน repo api แต่ให้ API เป็น source of truth
 const passwordFields = z.object({
   password: z
     .string()
@@ -21,8 +20,8 @@ export const registerSchema = z
   .refine((data) => data.password === data.confirmPassword, {
     message: 'รหัสผ่านไม่ตรงกัน',
     path: ['confirmPassword'],
-    // Compare as soon as both password fields are valid, even while the email
-    // is still invalid; by default Zod skips the check until every field passes.
+    // เทียบให้ทันทีที่ช่องรหัสผ่านทั้งสองช่องใช้ได้แล้ว แม้อีเมลจะยังไม่ผ่าน
+    // เพราะปกติ Zod จะข้ามการเช็คไปจนกว่าทุก field จะผ่าน
     when: (payload) => passwordFields.safeParse(payload.value).success,
   });
 

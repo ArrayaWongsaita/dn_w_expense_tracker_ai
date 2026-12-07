@@ -29,9 +29,9 @@ import {
   type CreateTransactionFormValues,
 } from '../schemas/create-transaction.schema';
 
-// Today in the user's own time zone, as the date input wants it. Not
-// toISOString(): that is the UTC day, which is already the wrong date for
-// users whose evening is UTC's next morning.
+// วันนี้ตาม time zone ของผู้ใช้ ในรูปแบบที่ input วันที่ต้องการ ไม่ใช้
+// toISOString() เพราะนั่นคือวันตาม UTC ซึ่งผิดอยู่แล้วสำหรับผู้ใช้ที่ตอนเย็นของ
+// เขาเป็นเช้าวันถัดไปของ UTC
 function today(): string {
   const now = new Date();
   const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -47,7 +47,7 @@ export function TransactionForm() {
     CreateTransactionFormValues
   >({
     resolver: zodResolver(createTransactionSchema),
-    // Validate a field once the user leaves it, then on every change.
+    // ตรวจ field ตอนที่ผู้ใช้เลื่อนออกจากช่องนั้นก่อน แล้วค่อยตรวจทุกครั้งที่แก้
     mode: 'onTouched',
     defaultValues: {
       type: 'EXPENSE',
@@ -60,9 +60,9 @@ export function TransactionForm() {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
-  // In an effect, not in defaultValues: the server prerenders this form, and
-  // reading the clock then is a prerender error (and the server's day may not
-  // be the user's).
+  // ใส่ใน effect ไม่ใช่ใน defaultValues เพราะเซิร์ฟเวอร์ prerender ฟอร์มนี้ และ
+  // การอ่านนาฬิกาตอนนั้นทำให้ prerender error (อีกทั้งวันของเซิร์ฟเวอร์อาจไม่ใช่
+  // ของผู้ใช้)
   useEffect(() => {
     form.setValue('transactionDate', today());
   }, [form]);
@@ -72,11 +72,11 @@ export function TransactionForm() {
       let result: CreateTransactionActionResult;
 
       try {
-        // The raw values, so the amount is still the string the user typed;
-        // the action parses them with the schema the form just validated.
+        // ส่งค่าดิบ ๆ ไป จำนวนเงินจึงยังเป็น string ที่ผู้ใช้พิมพ์ แล้ว action จะ
+        // parse ด้วย schema ที่ฟอร์มเพิ่ง validate ไป
         result = await createTransactionAction(form.getValues());
       } catch (error) {
-        // Show it in the form instead of the error boundary.
+        // แสดงในฟอร์มแทนที่จะปล่อยให้ error boundary จัดการ
         console.error(error);
         form.setError('root.server', { message: CONNECTION_ERROR });
         return;
@@ -87,11 +87,10 @@ export function TransactionForm() {
         return;
       }
 
-      // Clear what was typed, keeping the kind and the date: the next entry is
-      // usually the same day, and often the same kind.
+      // ล้างสิ่งที่พิมพ์ไว้ แต่เก็บชนิดกับวันที่ไว้ เพราะรายการถัดไปมักเป็นวัน
+      // เดียวกันและบ่อยครั้งเป็นชนิดเดียวกัน
       form.reset({ ...form.getValues(), amount: '', category: '', note: '' });
-      // Inside startTransition so isPending lasts until the new totals and
-      // list are up.
+      // อยู่ใน startTransition เพื่อให้ isPending คงอยู่จนยอดรวมกับรายการใหม่ขึ้น
       startTransition(() => router.refresh());
     });
   }
@@ -114,8 +113,8 @@ export function TransactionForm() {
                     onValueChange={field.onChange}
                     className="flex flex-wrap gap-4"
                   >
-                    {/* w-auto: Field is w-full by default, which would put
-                        each option on its own line. */}
+                    {/* w-auto: Field เป็น w-full ตามค่าเริ่มต้น ซึ่งจะทำให้แต่ละ
+                        ตัวเลือกขึ้นบรรทัดของตัวเอง */}
                     <Field orientation="horizontal" className="w-auto">
                       <RadioGroupItem value="EXPENSE" id="type-expense" />
                       <FieldLabel htmlFor="type-expense">รายจ่าย</FieldLabel>
@@ -138,8 +137,8 @@ export function TransactionForm() {
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={field.name}>จำนวนเงิน</FieldLabel>
-                    {/* A text input: a number input would round what the user
-                        types and refuse values the schema should report. */}
+                    {/* ใช้ text input เพราะ number input จะปัดค่าที่ผู้ใช้พิมพ์
+                        และปฏิเสธค่าที่ schema ควรเป็นคนรายงาน */}
                     <Input
                       {...field}
                       id={field.name}

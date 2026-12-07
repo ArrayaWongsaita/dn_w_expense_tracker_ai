@@ -11,6 +11,7 @@
 | Styling         | Tailwind CSS v4, shadcn/ui (base `radix`, style `nova`, icon `lucide`) |
 | Form            | react-hook-form + zod 4 (`@hookform/resolvers`)                        |
 | HTTP client     | axios (ใช้ฝั่ง server เท่านั้น)                                              |
+| State / socket  | zustand (ฝั่ง browser) + socket.io-client (ดูหัวข้อแชท)                     |
 | Package manager | pnpm                                                                   |
 
 Next.js เวอร์ชันนี้มี breaking changes จากที่คุ้นเคย ก่อนใช้ API ไหนให้อ่านคู่มือใน `node_modules/next/dist/docs/` ก่อน
@@ -51,6 +52,7 @@ src/
 │       ├── api/              # เรียก NestJS API     <feature>.api.ts
 │       ├── components/       # UI ของ feature       <name>.tsx
 │       ├── schemas/          # zod schema          <name>.schema.ts
+│       ├── store/            # zustand store       <name>.store.ts
 │       ├── types.ts          # type ของ feature
 │       └── current-user.ts   # (auth) getCurrentUser สำหรับ Server Component
 ├── lib/
@@ -104,6 +106,7 @@ Client Component  →  Server Action  →  features/<f>/api  →  lib/api (axios
 - ค่าจาก URL ที่ใส่ใน path ของ API ต้องผ่าน `encodeURIComponent` เช่น `/transactions/${encodeURIComponent(id)}` ไม่อย่างนั้นค่าอย่าง `../auth/me` จะพาไปเรียก endpoint อื่น
 - ส่ง body โดยเลือก field เอง ห้ามส่ง object จากฟอร์มไปทั้งก้อน เช่น อย่าให้ `confirmPassword` หลุดไป
 - web ประกาศ type ของตัวเองใน `features/<f>/types.ts` ห้าม import type จาก repo `api` วันที่ส่งมาทาง JSON ใช้ type `string`
+- ข้อยกเว้นเดียวของกฎนี้คือ Socket.IO ของแชทที่เบราว์เซอร์ต่อกับ API เอง เพราะต้องถือการเชื่อมต่อไว้ ใช้ `NEXT_PUBLIC_SOCKET_URL` (ดูหัวข้อแชท)
 
 ## Error
 
@@ -186,6 +189,18 @@ type XxxActionResult =
   - component ที่เรียกต้องอยู่ใน `<Suspense>` เพราะ `cacheComponents` ห้ามอ่าน cookie นอก Suspense ส่วนอื่นของหน้าจะได้อยู่ใน static shell และแสดงทันที fallback ควรมีขนาดเท่าของจริงเพื่อไม่ให้หน้ากระตุก เช่น `AccountMenuFallback`
   - ถ้า redirect เกิดใน Suspense หลังส่ง shell ไปแล้ว Next จะส่งคำสั่ง redirect มาทาง stream แทน status 307 ผู้ใช้จึงอาจเห็น shell แวบหนึ่งก่อนเปลี่ยนหน้า
 - logout คือ `logoutAction()` ที่เรียก `clearAccessToken()` ลบ cookie อย่างเดียว เพราะ API ไม่มีที่ให้ยกเลิก token ตัว token จึงยังใช้ได้จนหมดอายุ จากนั้น client ไป `/login` ด้วย `startTransition(() => router.push('/login'))`
+  - ก่อนเรียก `logoutAction()` ต้องเรียก `useChatStore.getState().disconnect()` ด้วย ไม่งั้นบัญชีถัดไปในแท็บเดิมจะเห็นแชทและ socket ของคนก่อน
+
+## แชท (Socket.IO)
+
+- `features/chat/` ต่อ API ด้วย Socket.IO จากเบราว์เซอร์ตรง ๆ เพราะต้องถือการเชื่อมต่อไว้ ไม่ใช่คำขอสั้น ๆ ที่จบในหนึ่ง Server Action
+  - ที่อยู่ socket มาจาก `NEXT_PUBLIC_SOCKET_URL` ซึ่งเป็นค่าสาธารณะตัวเดียวของ web (`API_URL` ยังอยู่ฝั่ง server เท่านั้น) เพราะเบราว์เซอร์ต้องรู้ว่าจะต่อไปที่ไหน
+  - ส่วนที่ต้องใช้ token ยังผ่าน Server Action: `getChatTicketAction()` ขอตั๋วอายุ 60 วินาทีจาก `POST /chat/ticket` แล้วส่งให้ socket ใช้เป็น `auth` ตัวตั๋วใช้ได้เฉพาะ handshake ส่วนตัวจริงของ token ไม่เคยออกจาก cookie
+- `store/chat.store.ts` เป็นเจ้าของ socket ทั้งตัว สร้างใน `connect()` ไม่ใช่ตอน render และเก็บไว้นอก state ของ zustand สถานะและคำสั่ง `connect`, `disconnect`, `send`, `decide`, `reset` อยู่ใน store เดียวกัน component แค่อ่านค่าที่ต้องใช้
+- `components/chat-connection.tsx` เป็นที่เดียวที่เรียก `connect()`/`disconnect()` และเป็นที่เดียวที่ `router.refresh()` ตาม `dataVersion` ใน transition เหมือนการเปลี่ยนข้อมูลอื่น
+- ข้อความ error จาก ack และจาก `chat:error` แปลเป็นภาษาไทยใน store component ไม่ต้องแปลซ้ำ
+- การ์ดขออนุญาตใช้ `formatAmount` / `formatDate` จาก `features/transaction/format` (และ type `Transaction`) ร่วมกับ feature รายการ เพราะเป็นข้อมูลชุดเดียวกัน ถ้ารูปแบบตัวเลขหรือวันที่เปลี่ยน แก้ที่เดียวนั้น
+- ห้าม log ตัวตั๋วหรือข้อความแชท
 
 ## Server Actions
 
@@ -246,7 +261,8 @@ type XxxActionResult =
 ## ภาษาและ comment
 
 - ข้อความที่ผู้ใช้เห็นเป็นภาษาไทย
-- ชื่อในโค้ด, comment และ commit message เป็นภาษาอังกฤษ
+- comment ในโค้ดเป็นภาษาไทย
+- ชื่อในโค้ดและ commit message เป็นภาษาอังกฤษ
 - comment อธิบายว่า _ทำไม_ ถึงเขียนแบบนี้ ไม่ใช่เล่าว่าโค้ดทำอะไร
 
 ## Git

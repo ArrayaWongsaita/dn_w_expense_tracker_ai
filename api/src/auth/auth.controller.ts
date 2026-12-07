@@ -41,7 +41,7 @@ export class AuthController {
   }
 
   @Get('me')
-  // Personal data: neither the browser nor a proxy may keep a copy.
+  // ข้อมูลส่วนบุคคล: ทั้งเบราว์เซอร์และ proxy ห้ามเก็บสำเนาไว้
   @Header('Cache-Control', 'no-store')
   me(@CurrentUser() user: User): { data: User } {
     return { data: user };

@@ -6,7 +6,7 @@ export interface SeedTransaction {
   transactionDate: Date;
 }
 
-// Sunday first. Weekends are cheaper, Friday is the big dinner.
+// เริ่มที่วันอาทิตย์ วันหยุดสุดสัปดาห์ใช้เงินน้อยกว่า วันศุกร์เป็นมื้อเย็นใหญ่
 const FOOD_BY_WEEKDAY = [120, 60, 75, 80, 90, 150, 110];
 const FOOD_NOTE_BY_WEEKDAY = [
   'ข้าวผัด',
@@ -19,8 +19,8 @@ const FOOD_NOTE_BY_WEEKDAY = [
 ];
 const TRANSPORT_BY_WEEKDAY = [0, 50, 44, 50, 44, 50, 0];
 
-// Three months before `today`, with the day clamped to the end of that month:
-// 31 May -> 28 Feb, and 31 May 2028 -> 29 Feb 2028.
+// สามเดือนก่อน `today` โดยจำกัดวันไว้ไม่เกินสิ้นเดือนนั้น:
+// 31 พ.ค. -> 28 ก.พ. และ 31 พ.ค. 2028 -> 29 ก.พ. 2028
 function windowStart(today: Date): Date {
   const year = today.getFullYear();
   const month = today.getMonth() - 3;
@@ -29,8 +29,8 @@ function windowStart(today: Date): Date {
   return new Date(year, month, Math.min(today.getDate(), lastDay));
 }
 
-// A date column has no time. Store the local calendar day as UTC midnight so
-// the API returns the same day whatever the server timezone.
+// คอลัมน์ date ไม่มีเวลา เก็บวันตามปฏิทินท้องถิ่นเป็นเที่ยงคืน UTC เพื่อให้
+// API คืนวันเดิมไม่ว่า timezone ของเซิร์ฟเวอร์จะเป็นอะไร
 function utcMidnight(date: Date): Date {
   return new Date(
     Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()),
@@ -48,8 +48,8 @@ function add(
   transactions.push({ type, amount, category, note, transactionDate });
 }
 
-// Fixed three-month history ending on `today`, both income and expenses. No
-// randomness, so running it again on the same day builds the same rows.
+// ประวัติสามเดือนคงที่สิ้นสุดที่ `today` ทั้งรายรับและรายจ่าย ไม่มีความสุ่ม
+// รันซ้ำในวันเดิมจึงได้แถวเดิม
 export function buildSeedTransactions(today: Date): SeedTransaction[] {
   const start = windowStart(today);
   const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -90,8 +90,8 @@ export function buildSeedTransactions(today: Date): SeedTransaction[] {
       );
     }
 
-    // Food most days: every day is still most days, and it keeps the first
-    // and last day of the window in the history.
+    // ค่าอาหารเกือบทุกวัน: ทุกวันก็นับว่าเกือบทุกวัน และยังทำให้วันแรกกับ
+    // วันสุดท้ายของช่วงอยู่ในประวัติด้วย
     add(
       transactions,
       transactionDate,

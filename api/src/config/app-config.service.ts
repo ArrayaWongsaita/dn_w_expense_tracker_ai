@@ -20,4 +20,24 @@ export class AppConfigService {
       }),
     };
   }
+
+  get llm() {
+    return {
+      apiKey: this.configService.get('API_KEY', { infer: true }),
+      baseUrl: this.configService.get('BASE_URL', { infer: true }),
+      model: this.configService.get('LLM_MODEL', { infer: true }),
+    };
+  }
+
+  get langgraph() {
+    return {
+      url: this.configService.get('LANGGRAPH_DATABASE_URL', { infer: true }),
+    };
+  }
+
+  get web() {
+    return {
+      origin: this.configService.get('WEB_ORIGIN', { infer: true }),
+    };
+  }
 }

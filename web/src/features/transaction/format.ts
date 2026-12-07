@@ -5,12 +5,12 @@ const amountFormat = new Intl.NumberFormat('th-TH', {
   maximumFractionDigits: 2,
 });
 
-// e.g. "30,000.00". th-TH groups with commas and uses a dot for decimals.
+// เช่น "30,000.00" th-TH คั่นหลักพันด้วย comma และใช้จุดเป็นทศนิยม
 export function formatAmount(amount: number): string {
   return amountFormat.format(amount);
 }
 
-// The amount with the sign of its kind, e.g. "+30,000.00" or "-60.00".
+// จำนวนเงินพร้อมเครื่องหมายตามชนิด เช่น "+30,000.00" หรือ "-60.00"
 export function formatSignedAmount({
   type,
   amount,
@@ -24,12 +24,12 @@ const dateFormat = new Intl.DateTimeFormat('th-TH', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
-  // The API sends a day, not an instant: read it as UTC midnight so the date
-  // doesn't move back a day for users west of UTC.
+  // API ส่งมาเป็นวัน ไม่ใช่เวลาชัดเจน อ่านเป็นเที่ยงคืน UTC วันที่จึงไม่ถอยไป
+  // หนึ่งวันสำหรับผู้ใช้ที่อยู่ทางตะวันตกของ UTC
   timeZone: 'UTC',
 });
 
-// e.g. "7 ธ.ค. 2569": th-TH counts years in the Buddhist era.
+// เช่น "7 ธ.ค. 2569": th-TH นับปีเป็นพุทธศักราช
 export function formatDate(transactionDate: string): string {
   return dateFormat.format(new Date(`${transactionDate}T00:00:00Z`));
 }

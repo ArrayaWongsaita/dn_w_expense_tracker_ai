@@ -2,7 +2,7 @@ import { SetMetadata } from '@nestjs/common';
 
 export const IS_PUBLIC_KEY = 'isPublic';
 
-// Opens a route (or every route of a controller) to callers without an access
-// token. AccessTokenGuard runs on every route, so anything without this
-// decorator requires sign-in.
+// เปิด route (หรือทุก route ของ controller) ให้ผู้เรียกที่ไม่มี access token
+// เข้าถึงได้ AccessTokenGuard ทำงานทุก route อะไรที่ไม่มี decorator นี้จึง
+// ต้องลงชื่อเข้าใช้
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);

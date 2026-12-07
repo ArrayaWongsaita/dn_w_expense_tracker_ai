@@ -20,13 +20,13 @@ import { CONNECTION_ERROR } from '@/lib/form';
 import { deleteTransactionAction } from '../actions/delete-transaction.action';
 import type { DeleteTransactionActionResult } from '../actions/transaction-action-result';
 
-// The trash button of one row and its confirmation. A row has no field for the
-// user to fix, so failures come back as one message and go to a toast.
+// ปุ่มถังขยะของแต่ละแถวและกล่องยืนยันของมัน แถวไม่มี field ให้ผู้ใช้แก้ ความ
+// ล้มเหลวจึงคืนมาเป็นข้อความเดียวแล้วไปออกที่ toast
 export function DeleteTransactionButton({ id }: { id: string }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  // Held here and the dialog kept outside the button: the button unmounts
-  // with the row as soon as the delete succeeds.
+  // เก็บ state ไว้ที่นี่และวาง dialog ไว้นอกปุ่ม เพราะปุ่มจะ unmount ไปพร้อมแถว
+  // ทันทีที่ลบสำเร็จ
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   function remove() {
@@ -36,7 +36,7 @@ export function DeleteTransactionButton({ id }: { id: string }) {
       try {
         result = await deleteTransactionAction({ id });
       } catch (error) {
-        // Nothing reached the API, so the row is still there.
+        // ยังไม่ถึง API เลย แถวจึงยังอยู่
         console.error(error);
         toast.error(CONNECTION_ERROR);
         return;
@@ -46,9 +46,9 @@ export function DeleteTransactionButton({ id }: { id: string }) {
         toast.error(result.formError);
       }
 
-      // Also after a failure: TRANSACTION_NOT_FOUND means the list is out of
-      // date (the row was deleted in another tab), and the page should stop
-      // showing it. isPending lasts until the new list is up.
+      // ทำแบบนี้แม้ตอนที่ล้มเหลวด้วย: TRANSACTION_NOT_FOUND แปลว่ารายการเก่าไป
+      // แล้ว (แถวถูกลบในแท็บอื่น) หน้าไม่ควรแสดงมันต่อ isPending จะคงอยู่จนกว่า
+      // รายการใหม่จะขึ้น
       startTransition(() => router.refresh());
     });
   }
@@ -72,8 +72,7 @@ export function DeleteTransactionButton({ id }: { id: string }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            {/* Closes the dialog by itself; the spinner shows on the row's
-                button meanwhile. */}
+            {/* ปิด dialog ให้เอง ระหว่างนั้น spinner จะขึ้นที่ปุ่มของแถว */}
             <AlertDialogAction onClick={remove}>ลบ</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

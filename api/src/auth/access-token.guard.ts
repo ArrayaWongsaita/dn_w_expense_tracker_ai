@@ -13,12 +13,15 @@ import { IS_PUBLIC_KEY } from './public.decorator.js';
 
 export interface AuthenticatedRequest extends Request {
   user: User;
+  // เวลาหมดอายุของ token เอง เป็น epoch seconds เพื่อให้ session ที่จบ
+  // ก็จบ chat ticket ที่ออกให้ด้วย
+  tokenExpiresAt: number;
 }
 
-// Registered globally (APP_GUARD in AppModule), so every route requires
-// sign-in unless it is marked @Public(). Lets a request through only with a
-// valid access token whose user still exists, and puts that user on
-// request.user.
+// ลงทะเบียนแบบ global (APP_GUARD ใน AppModule) ทุก route จึงต้องลงชื่อ
+// เข้าใช้ ยกเว้นที่ทำเครื่องหมาย @Public() ปล่อย request ผ่านได้เฉพาะเมื่อมี
+// access token ที่ยังใช้ได้และผู้ใช้ยังมีอยู่ แล้วใส่ผู้ใช้นั้นไว้ที่
+// request.user
 @Injectable()
 export class AccessTokenGuard implements CanActivate {
   constructor(
@@ -28,7 +31,7 @@ export class AccessTokenGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    // A handler's @Public() wins over its controller's, and either opens it.
+    // @Public() ของ handler ชนะของ controller และตัวใดตัวหนึ่งก็เปิด route ได้
     const isPublic = this.reflector.getAllAndOverride<boolean | undefined>(
       IS_PUBLIC_KEY,
       [context.getHandler(), context.getClass()],
@@ -47,20 +50,23 @@ export class AccessTokenGuard implements CanActivate {
 
     const payload = await this.tokenService.verifyAccessToken(token);
 
-    // Load the user on every request, so a deleted user is shut out at once
-    // instead of when the token expires.
-    const user = payload && (await this.userService.findById(payload.userId));
+    // โหลดผู้ใช้ทุก request ผู้ใช้ที่ถูกลบจึงถูกกันออกทันที ไม่ต้องรอ
+    // ให้ token หมดอายุ
+    const user = payload
+      ? await this.userService.findById(payload.userId)
+      : null;
 
-    if (!user) {
+    if (!payload || !user) {
       throw new UnauthenticatedError('Access token is invalid or expired');
     }
 
     request.user = user;
+    request.tokenExpiresAt = payload.expiresAt;
     return true;
   }
 }
 
-// "Bearer <token>"; the scheme is case-insensitive (RFC 7235).
+// "Bearer <token>" โดยชื่อ scheme ไม่สนตัวพิมพ์เล็กใหญ่ (RFC 7235)
 function readBearerToken(header: string | undefined): string | null {
   const [scheme, token, ...rest] = header?.split(' ') ?? [];
 

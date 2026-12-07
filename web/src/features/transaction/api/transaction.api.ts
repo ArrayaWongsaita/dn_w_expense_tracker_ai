@@ -7,16 +7,16 @@ import type {
   TransactionList,
 } from '../types';
 
-// Every function throws ApiError on failure, UNAUTHENTICATED included.
+// ทุกฟังก์ชันโยน ApiError เมื่อล้มเหลว รวมถึง UNAUTHENTICATED ด้วย
 
-// The signed-in user's transactions, newest first, with their totals.
+// รายการทั้งหมดของผู้ใช้ที่ login อยู่ เรียงใหม่สุดขึ้นก่อน พร้อมยอดรวมของมัน
 export async function getTransactions(): Promise<TransactionList> {
   const res = await api.get<ApiSuccess<TransactionList>>('/transactions');
 
   return res.data.data;
 }
 
-// Also throws VALIDATION_ERROR.
+// โยน VALIDATION_ERROR ด้วย
 export async function createTransaction({
   type,
   amount,
@@ -24,8 +24,8 @@ export async function createTransaction({
   note,
   transactionDate,
 }: CreateTransactionInput): Promise<Transaction> {
-  // Pick the fields explicitly so nothing extra is sent. An empty note is left
-  // out: the API stores that as null.
+  // เลือก field มาใส่เองให้ชัด ๆ เพื่อไม่ให้มีอะไรเกินถูกส่งไป บันทึกที่ว่างจะไม่
+  // ส่งไปเลย เพราะ API เก็บกรณีนั้นเป็น null
   const res = await api.post<ApiSuccess<Transaction>>('/transactions', {
     type,
     amount,
@@ -37,10 +37,10 @@ export async function createTransaction({
   return res.data.data;
 }
 
-// Also throws VALIDATION_ERROR, TRANSACTION_NOT_FOUND.
+// โยน VALIDATION_ERROR และ TRANSACTION_NOT_FOUND ด้วย
 //
-// The id is encoded so a value like "../auth/me" stays one path segment
-// instead of reaching another API endpoint.
+// encode id ไว้ ค่าอย่าง "../auth/me" จึงยังเป็น path segment เดียว ไม่ไปโดน
+// endpoint อื่นของ API
 export async function deleteTransaction(id: string): Promise<void> {
   await api.delete(`/transactions/${encodeURIComponent(id)}`);
 }

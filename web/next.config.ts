@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  /* ตัวเลือก config ใส่ตรงนี้ */
   experimental: {
     agentFeedback: true,
   },

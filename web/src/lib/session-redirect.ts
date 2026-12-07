@@ -3,8 +3,8 @@ import 'server-only';
 import { redirect } from 'next/navigation';
 import { ApiError } from './api';
 
-// For Server Components. Call it in a catch block, then rethrow: it returns
-// only when the error is something else.
+// สำหรับ Server Component เรียกใน catch block แล้ว rethrow ต่อ: ฟังก์ชันนี้
+// return เฉพาะตอนที่ error เป็นเรื่องอื่น
 //
 //   try {
 //     user = await getMe();
@@ -13,11 +13,11 @@ import { ApiError } from './api';
 //     throw error;
 //   }
 //
-// Checks the code, not the status: the API also answers 401 with
-// INVALID_CREDENTIALS, which is a wrong password, not an expired session.
+// เช็คที่ code ไม่ใช่ status เพราะ API ตอบ 401 พร้อม INVALID_CREDENTIALS ด้วย
+// ซึ่งหมายถึงใส่รหัสผ่านผิด ไม่ใช่ session หมดอายุ
 export function redirectIfUnauthenticated(error: unknown): void {
   if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') {
-    // The route handler deletes the cookie, which a Server Component can't.
+    // route handler เป็นตัวลบ cookie ซึ่ง Server Component ทำไม่ได้
     redirect('/api/session/expired');
   }
 }

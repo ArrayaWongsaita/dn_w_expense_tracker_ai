@@ -1,4 +1,4 @@
-// The user as the API returns it. Dates arrive as ISO strings over JSON.
+// ผู้ใช้ในรูปที่ API คืนมา วันที่เดินทางมาเป็น ISO string ผ่าน JSON
 export interface User {
   id: string;
   email: string;
@@ -7,6 +7,6 @@ export interface User {
 }
 
 export interface LoginResult {
-  // A JWT; its exp claim says when it expires.
+  // เป็น JWT โดย claim exp บอกว่าเมื่อไรหมดอายุ
   accessToken: string;
 }

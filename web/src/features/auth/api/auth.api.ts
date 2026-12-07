@@ -8,12 +8,13 @@ export interface RegisterUserInput {
   password: string;
 }
 
-// Throws ApiError on failure.
+// โยน ApiError เมื่อล้มเหลว
 export async function registerUser({
   email,
   password,
 }: RegisterUserInput): Promise<User> {
-  // Pick the fields explicitly so nothing extra (e.g. confirmPassword) is sent.
+  // เลือก field มาใส่เองให้ชัด ๆ เพื่อไม่ให้มีอะไรเกิน (เช่น confirmPassword)
+  // ถูกส่งไปด้วย
   const res = await api.post<ApiSuccess<User>>('/auth/register', {
     email,
     password,
@@ -27,8 +28,8 @@ export interface LoginUserInput {
   password: string;
 }
 
-// Throws ApiError on failure; INVALID_CREDENTIALS for an unknown email or a
-// wrong password alike.
+// โยน ApiError เมื่อล้มเหลว และเป็น INVALID_CREDENTIALS ทั้งกรณีไม่รู้จักอีเมล
+// และกรณีรหัสผ่านผิด
 export async function loginUser({
   email,
   password,
@@ -41,8 +42,8 @@ export async function loginUser({
   return res.data.data;
 }
 
-// The signed-in user, from the token lib/api attaches. Throws ApiError on
-// failure; UNAUTHENTICATED when there is no token or it is no longer valid.
+// ผู้ใช้ที่ login อยู่ ดึงจาก token ที่ lib/api แนบให้ โยน ApiError เมื่อล้มเหลว
+// และเป็น UNAUTHENTICATED เมื่อไม่มี token หรือ token ใช้ไม่ได้แล้ว
 export async function getMe(): Promise<User> {
   const res = await api.get<ApiSuccess<User>>('/auth/me');
 

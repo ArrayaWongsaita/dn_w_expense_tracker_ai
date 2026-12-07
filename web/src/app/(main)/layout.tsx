@@ -1,6 +1,6 @@
 import { Header } from '@/components/header/header';
 
-// Pages for signed-in users: they share the header.
+// หน้าของผู้ใช้ที่ login แล้ว: ใช้ header ร่วมกัน
 export default function MainLayout({
   children,
 }: {

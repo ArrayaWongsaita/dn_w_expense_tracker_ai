@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { emailSchema } from './email.schema';
 
-// Mirrors POST /auth/login in the api repo. The password is only required to
-// be non-empty, like the API: login must not re-check the register rules.
+// เขียนให้ตรงกับ POST /auth/login ใน repo api รหัสผ่านแค่ต้องไม่ว่างเหมือนฝั่ง
+// API เพราะตอน login ห้ามตรวจกฎของตอนสมัครซ้ำ
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'กรุณากรอกรหัสผ่าน'),

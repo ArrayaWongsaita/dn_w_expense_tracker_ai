@@ -31,7 +31,7 @@ export class TransactionController {
   constructor(private readonly transactionService: TransactionService) {}
 
   @Get()
-  // Personal data: neither the browser nor a proxy may keep a copy.
+  // ข้อมูลส่วนบุคคล: ทั้งเบราว์เซอร์และ proxy ห้ามเก็บสำเนาไว้
   @Header('Cache-Control', 'no-store')
   async list(@CurrentUser() user: User): Promise<{
     data: { items: TransactionDto[]; summary: TransactionSummary };

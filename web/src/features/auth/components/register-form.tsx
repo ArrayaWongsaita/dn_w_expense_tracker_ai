@@ -29,7 +29,7 @@ import {
 export function RegisterForm() {
   const form = useForm<RegisterFormInput, unknown, RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    // Validate a field once the user leaves it, then on every change.
+    // ตรวจ field ตอนที่ผู้ใช้เลื่อนออกจากช่องนั้นก่อน แล้วค่อยตรวจทุกครั้งที่แก้
     mode: 'onTouched',
     defaultValues: { email: '', password: '', confirmPassword: '' },
   });
@@ -43,17 +43,17 @@ export function RegisterForm() {
       try {
         result = await registerAction(values);
       } catch (error) {
-        // Show it in the form instead of the error boundary.
+        // แสดงในฟอร์มแทนที่จะปล่อยให้ error boundary จัดการ
         console.error(error);
         form.setError('root.server', { message: CONNECTION_ERROR });
         return;
       }
 
       if (result.ok) {
-        // Navigate from here rather than redirect() in the action: a redirect
-        // rejects the action call, which the catch above would treat as a
-        // connection error. Calling push inside startTransition keeps
-        // isPending true until /login has rendered.
+        // นำทางจากตรงนี้แทนการใช้ redirect() ใน action เพราะ redirect ทำให้การ
+        // เรียก action ถูก reject ซึ่ง catch ข้างบนจะตีความว่าเป็น connection
+        // error ส่วนการเรียก push ใน startTransition ทำให้ isPending เป็น true
+        // ไปจนกว่า /login จะ render เสร็จ
         startTransition(() => router.push('/login'));
         return;
       }
@@ -93,8 +93,8 @@ export function RegisterForm() {
                 {...field}
                 onChange={(event) => {
                   field.onChange(event);
-                  // Keep "passwords don't match" in sync, but only once the
-                  // user has visited the confirm field.
+                  // อัปเดตข้อความ "รหัสผ่านไม่ตรงกัน" ให้ตรงอยู่เสมอ แต่ทำเฉพาะ
+                  // เมื่อผู้ใช้เคยเข้ามาในช่องยืนยันรหัสผ่านแล้ว
                   if (form.getFieldState('confirmPassword').isTouched) {
                     void form.trigger('confirmPassword');
                   }

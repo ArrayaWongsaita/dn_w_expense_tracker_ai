@@ -5,8 +5,8 @@ import { formatDate, formatSignedAmount } from '../format';
 import type { Transaction } from '../types';
 import { DeleteTransactionButton } from './delete-transaction-button';
 
-// Every transaction of the signed-in user, newest first (the API decides the
-// order). Long categories and notes wrap instead of widening the page.
+// ทุกรายการของผู้ใช้ที่ login อยู่ เรียงใหม่สุดขึ้นก่อน (API เป็นคนกำหนดลำดับ)
+// หมวดหมู่และบันทึกที่ยาวจะตัดขึ้นบรรทัดใหม่แทนที่จะดันหน้ากว้างออกไป
 export function TransactionList({ items }: { items: Transaction[] }) {
   if (items.length === 0) {
     return (

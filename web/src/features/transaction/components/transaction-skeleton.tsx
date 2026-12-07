@@ -1,8 +1,8 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
-// Shown while the transactions load: the same cards and rows as the real page,
-// so nothing jumps when the data arrives.
+// แสดงระหว่างรอรายการโหลด: การ์ดและแถวชุดเดียวกับหน้าจริง ข้อมูลมาถึงแล้วจึงไม่
+// มีอะไรกระโดด
 export function TransactionSkeleton() {
   return (
     <div className="flex flex-col gap-4">

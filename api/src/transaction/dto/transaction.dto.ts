@@ -11,8 +11,8 @@ export interface TransactionDto {
   createdAt: Date;
 }
 
-// Copies each field by name, so a field added to Transaction later stays out
-// until it is added here; userId and updatedAt never leave the API.
+// คัดลอกทีละฟิลด์ตามชื่อ ฟิลด์ที่เพิ่มใน Transaction ภายหลังจึงไม่ถูกส่งออก
+// จนกว่าจะเพิ่มที่นี่; userId และ updatedAt ไม่มีวันออกจาก API
 export function toTransactionDto(transaction: Transaction): TransactionDto {
   return {
     id: transaction.id,

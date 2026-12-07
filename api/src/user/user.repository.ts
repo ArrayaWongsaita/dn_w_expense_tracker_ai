@@ -4,7 +4,7 @@ import { PrismaService } from '../persistence/prisma.service.js';
 import { EmailAlreadyExistsError } from './user.errors.js';
 import type { CreateUserData, User, UserCredentials } from './user.types.js';
 
-// Listed explicitly so passwordHash is never selected by default.
+// ระบุไว้ชัดเจน passwordHash จึงไม่ถูกเลือกโดยค่าเริ่มต้น
 const userSelect = {
   id: true,
   email: true,
@@ -23,7 +23,7 @@ export class UserRepository {
         select: userSelect,
       });
     } catch (error) {
-      // Email is the only unique column here besides the generated id.
+      // อีเมลเป็นคอลัมน์ unique เดียวที่นี่ นอกเหนือจาก id ที่ generate ขึ้นมา
       if (isUniqueConstraintError(error)) {
         throw new EmailAlreadyExistsError({ cause: error });
       }
