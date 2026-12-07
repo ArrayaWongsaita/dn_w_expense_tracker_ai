@@ -42,6 +42,10 @@ export class ChatAgentRunner {
         apiKey: config.llm.apiKey,
         configuration: { baseURL: config.llm.baseUrl },
         temperature: 0,
+        // endpoint ที่ต่อไม่ติดต้องพังเร็ว: คำขอหนึ่งครั้งหมดเวลาใน 60 วินาที
+        // และลองใหม่ได้ไม่เกินสองครั้ง
+        maxRetries: 2,
+        timeout: 60_000,
       }),
       tools,
       systemPrompt: systemPrompt(today),

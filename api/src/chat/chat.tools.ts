@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { tool, type ToolRuntime } from 'langchain';
 import { z } from 'zod';
 import { createTransactionSchema } from '../transaction/dto/create-transaction.dto.js';
@@ -12,6 +13,13 @@ export const chatContextSchema = z.object({ userId: z.string() });
 
 export type ChatContext = z.infer<typeof chatContextSchema>;
 
+const logger = new Logger('ChatTools');
+
+// ข้อความคงที่ที่ผู้ใช้เห็น ต้องไม่มีรายละเอียดภายในเลย: ทั้ง model provider
+// และผู้ใช้จะได้รับข้อความนี้ตรง ๆ
+const READ_FAILED_TEXT = 'อ่านข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+const WRITE_FAILED_TEXT = 'ระบบขัดข้อง ทำรายการไม่สำเร็จ กรุณาตรวจสอบรายการก่อนลองใหม่';
+
 /**
  * tools ของ agent สำหรับ service หนึ่งตัว
  *
@@ -21,7 +29,7 @@ export type ChatContext = z.infer<typeof chatContextSchema>;
  * ข้อความ เพื่อให้ agent อธิบายได้แทนที่จะเสีย turn ไป
  */
 export function createChatTools(transactionService: TransactionService) {
-  const listTransactions = tool(
+  const listTransactions = safeTool(
     async (input, runtime: ToolRuntime<unknown, ChatContext>) => {
       const rows = await transactionService.search(runtime.context.userId, {
         ...(input.from && { from: input.from }),
@@ -62,9 +70,10 @@ export function createChatTools(transactionService: TransactionService) {
           .describe('จำนวนรายการ สูงสุด 50 ค่าเริ่มต้น 20'),
       }),
     },
+    READ_FAILED_TEXT,
   );
 
-  const summarizeTransactions = tool(
+  const summarizeTransactions = safeTool(
     async (input, runtime: ToolRuntime<unknown, ChatContext>) => {
       const report = await transactionService.summarize(
         runtime.context.userId,
@@ -90,9 +99,10 @@ export function createChatTools(transactionService: TransactionService) {
           .describe('วันสุดท้ายของช่วง YYYY-MM-DD (รวมวันนั้น)'),
       }),
     },
+    READ_FAILED_TEXT,
   );
 
-  const createTransaction = tool(
+  const createTransaction = safeTool(
     async (input, runtime: ToolRuntime<unknown, ChatContext>) => {
       // กฎเดียวกับ POST /transactions
       const parsed = createTransactionSchema.safeParse(input);
@@ -125,9 +135,10 @@ export function createChatTools(transactionService: TransactionService) {
         transactionDate: z.iso.date().describe('วันที่ YYYY-MM-DD'),
       }),
     },
+    WRITE_FAILED_TEXT,
   );
 
-  const updateTransaction = tool(
+  const updateTransaction = safeTool(
     async (input, runtime: ToolRuntime<unknown, ChatContext>) => {
       const { id, ...changes } = input;
 
@@ -187,9 +198,10 @@ export function createChatTools(transactionService: TransactionService) {
         transactionDate: z.iso.date().optional().describe('วันที่ YYYY-MM-DD'),
       }),
     },
+    WRITE_FAILED_TEXT,
   );
 
-  const deleteTransaction = tool(
+  const deleteTransaction = safeTool(
     async (input, runtime: ToolRuntime<unknown, ChatContext>) => {
       if (!transactionIdParamsSchema.safeParse({ id: input.id }).success) {
         return 'ไม่พบรายการนี้';
@@ -214,6 +226,7 @@ export function createChatTools(transactionService: TransactionService) {
         id: z.uuid().describe('id ของรายการที่จะลบ'),
       }),
     },
+    WRITE_FAILED_TEXT,
   );
 
   return [
@@ -226,6 +239,46 @@ export function createChatTools(transactionService: TransactionService) {
 }
 
 const notFoundText = 'ไม่พบรายการนี้ (อาจถูกลบไปแล้ว หรือไม่ใช่ของผู้ใช้)';
+
+type ChatToolHandler<Input> = (
+  input: Input,
+  runtime: ToolRuntime<unknown, ChatContext>,
+) => Promise<string>;
+
+/**
+ * ครอบ tool ด้วยที่ดักข้อผิดพลาดที่ไม่คาดคิด
+ *
+ * ถ้าปล่อย error ออกไป LangChain จะเอา error.message ไปเป็นผลลัพธ์ของ
+ * tool ข้อผิดพลาดของฐานข้อมูลจึงไปถึง model provider และผู้ใช้ ข้อความที่
+ * คืนออกไปจึงเป็นค่าคงที่ ส่วนสาเหตุจริงอยู่ที่ log เท่านั้น
+ */
+function safeTool<SchemaT extends z.ZodObject, NameT extends string>(
+  handler: ChatToolHandler<z.output<SchemaT>>,
+  fields: { name: NameT; description: string; schema: SchemaT },
+  failureText: string,
+) {
+  return tool(
+    async (
+      input: z.output<SchemaT>,
+      runtime: ToolRuntime<unknown, ChatContext>,
+    ) => {
+      try {
+        return await handler(input, runtime);
+      } catch (error) {
+        logToolFailure(fields.name, error);
+        return failureText;
+      }
+    },
+    fields,
+  );
+}
+
+// log มีแค่ชื่อ tool กับชนิดของ error ไม่มี message หรือ stack เพราะข้อมูล
+// เหล่านั้นอาจมีรายละเอียดภายในที่ห้ามหลุดออกไป
+function logToolFailure(toolName: string, error: unknown): void {
+  const name = error instanceof Error ? error.constructor.name : typeof error;
+  logger.error(`tool ${toolName} failed (${name})`);
+}
 
 function validationText(error: z.ZodError): string {
   const details = error.issues.map((issue) => {
