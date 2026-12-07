@@ -1,0 +1,44 @@
+# Expense Tracker
+
+เว็บบันทึกรายรับรายจ่าย มีสองส่วนอยู่ใน repo เดียว
+
+- `api/` NestJS + Prisma + PostgreSQL (พอร์ต 8000)
+- `web/` Next.js + shadcn/ui (พอร์ต 3000) เป็นตัวเดียวที่เรียก API
+
+## รันครั้งแรก
+
+ต้องมี Node.js, pnpm และ PostgreSQL
+
+```bash
+cd api
+pnpm install
+cp .env.example .env   # ข้ามถ้ามี .env แล้ว จากนั้นใส่ DATABASE_URL และ JWT_SECRET
+pnpm exec prisma migrate deploy
+pnpm seed              # บัญชีตัวอย่างและข้อมูลย้อนหลัง 3 เดือน
+pnpm start:dev
+```
+
+เปิดอีก terminal
+
+```bash
+cd web
+pnpm install
+cp .env.example .env.local
+pnpm dev
+```
+
+เปิด <http://localhost:3000> แล้วเข้าสู่ระบบด้วย
+
+| อีเมล | รหัสผ่าน |
+|---|---|
+| `demo@example.com` | `12345678` |
+
+`pnpm seed` รันซ้ำได้ จะสร้างข้อมูลของบัญชีตัวอย่างใหม่โดยนับจากวันที่รัน ไม่แตะบัญชีอื่น
+
+ถ้าไม่มี PostgreSQL ในเครื่อง ใช้ `docker compose up -d` ใน `api/` ได้ (พอร์ต 5440) แล้วตั้ง `DATABASE_URL="postgresql://expense:expense@localhost:5440/expense_tracker?schema=public"`
+
+## เอกสาร
+
+- รูปแบบ API: `api/docs/`
+- แนวทางเขียนโค้ดฝั่งเว็บ: `web/docs/conventions.md`
+- เอกสารออกแบบและแผนงาน: `docs/superpowers/`
