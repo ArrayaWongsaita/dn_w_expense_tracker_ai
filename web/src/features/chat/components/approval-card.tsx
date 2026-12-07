@@ -11,6 +11,7 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { formatAmount, formatDate } from '@/features/transaction/format';
 import type { Transaction } from '@/features/transaction/types';
+import { cn } from '@/lib/utils';
 import { useChatStore } from '../store/chat.store';
 import type { ChatAction, ChatApproval, ChatDecision } from '../types';
 
@@ -45,6 +46,9 @@ const EMPTY_VALUE = 'ไม่ระบุ';
 interface Row {
   label: string;
   value: string;
+  // undefined when the field is not being compared (create, delete); otherwise
+  // whether this field is the part the update changes.
+  changed?: boolean;
 }
 
 // Values arrive as untrusted JSON from the model, so each one is narrowed before
@@ -85,17 +89,27 @@ function rowsFromArgs(args: Record<string, unknown>): Row[] {
   );
 }
 
-// Every field the agent wants to change, as "เดิม → ใหม่".
+// The whole row, so the user can tell which transaction is being changed: a
+// changed field reads "เดิม → ใหม่", the rest stay muted as they are. A value the
+// agent sent but did not actually change counts as unchanged.
 function rowsFromChange(
   args: Record<string, unknown>,
   current: Transaction,
 ): Row[] {
-  return FIELD_ORDER.filter((field) => args[field] !== undefined).map(
-    (field) => ({
-      label: FIELD_LABEL[field],
-      value: `${display(field, current[field])} → ${display(field, args[field])}`,
-    }),
-  );
+  return FIELD_ORDER.map((field) => {
+    const label = FIELD_LABEL[field];
+    const oldText = display(field, current[field]);
+
+    if (args[field] === undefined) {
+      return { label, value: oldText, changed: false };
+    }
+
+    const newText = display(field, args[field]);
+
+    return newText === oldText
+      ? { label, value: oldText, changed: false }
+      : { label, value: `${oldText} → ${newText}`, changed: true };
+  });
 }
 
 // The row that will be gone.
@@ -132,7 +146,16 @@ function ActionValues({ rows }: { rows: Row[] }) {
       {rows.map((row) => (
         <div key={row.label} className="flex justify-between gap-2">
           <dt className="shrink-0 text-muted-foreground">{row.label}</dt>
-          <dd className="text-right break-words">{row.value}</dd>
+          <dd
+            className={cn(
+              'text-right break-words',
+              // undefined means the field is not part of a comparison.
+              row.changed === true && 'font-medium',
+              row.changed === false && 'text-muted-foreground',
+            )}
+          >
+            {row.value}
+          </dd>
         </div>
       ))}
     </dl>
