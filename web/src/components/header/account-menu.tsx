@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { logoutAction } from '@/features/auth/actions/logout.action';
+import { useChatStore } from '@/features/chat/store/chat.store';
 
 // Stands in for the account button while the user loads: same height, so the
 // header doesn't shift when the real one arrives.
@@ -28,6 +29,10 @@ export function AccountMenu({ email }: { email: string }) {
   const [isPending, startTransition] = useTransition();
 
   function logout() {
+    // Before anything else: the next account in this tab must not find the
+    // previous one's socket, messages or pending approval.
+    useChatStore.getState().disconnect();
+
     startTransition(async () => {
       try {
         await logoutAction();
