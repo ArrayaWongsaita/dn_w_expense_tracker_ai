@@ -13,6 +13,9 @@ import { IS_PUBLIC_KEY } from './public.decorator.js';
 
 export interface AuthenticatedRequest extends Request {
   user: User;
+  // The token's own expiry, in epoch seconds, so a session that ends also ends
+  // the chat ticket issued for it.
+  tokenExpiresAt: number;
 }
 
 // Registered globally (APP_GUARD in AppModule), so every route requires
@@ -49,13 +52,16 @@ export class AccessTokenGuard implements CanActivate {
 
     // Load the user on every request, so a deleted user is shut out at once
     // instead of when the token expires.
-    const user = payload && (await this.userService.findById(payload.userId));
+    const user = payload
+      ? await this.userService.findById(payload.userId)
+      : null;
 
-    if (!user) {
+    if (!payload || !user) {
       throw new UnauthenticatedError('Access token is invalid or expired');
     }
 
     request.user = user;
+    request.tokenExpiresAt = payload.expiresAt;
     return true;
   }
 }

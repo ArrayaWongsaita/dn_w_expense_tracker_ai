@@ -8,6 +8,7 @@ import { UserModule } from './user/user.module.js';
 import { HashModule } from './hash/hash.module.js';
 import { TokenModule } from './token/token.module.js';
 import { TransactionModule } from './transaction/transaction.module.js';
+import { ChatModule } from './chat/chat.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { TransactionModule } from './transaction/transaction.module.js';
     HashModule,
     TokenModule,
     TransactionModule,
+    ChatModule,
   ],
   controllers: [],
   providers: [

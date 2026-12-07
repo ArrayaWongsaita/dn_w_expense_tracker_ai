@@ -13,10 +13,13 @@ export class TokenService {
   // Returns null for any token that isn't valid: malformed, wrong signature or
   // algorithm, expired. The caller decides what that means.
   async verifyAccessToken(token: string): Promise<AccessTokenPayload | null> {
-    let claims: { sub?: unknown };
+    let claims: { sub?: unknown; exp?: unknown };
 
     try {
-      claims = await this.jwtService.verifyAsync<{ sub?: unknown }>(token);
+      claims = await this.jwtService.verifyAsync<{
+        sub?: unknown;
+        exp?: unknown;
+      }>(token);
     } catch (error) {
       // TokenExpiredError and NotBeforeError extend JsonWebTokenError. Anything
       // else is a bug or misconfiguration, not a bad token.
@@ -26,10 +29,11 @@ export class TokenService {
       throw error;
     }
 
-    if (typeof claims.sub !== 'string') {
+    // Every token we sign has both claims; one without them isn't ours.
+    if (typeof claims.sub !== 'string' || typeof claims.exp !== 'number') {
       return null;
     }
 
-    return { userId: claims.sub };
+    return { userId: claims.sub, expiresAt: claims.exp };
   }
 }
