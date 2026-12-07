@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// Mirrors the email rule of POST /auth/register and /auth/login in the api
-// repo; the API stays the source of truth.
+// เขียนกฎอีเมลให้ตรงกับ POST /auth/register และ /auth/login ใน repo api แต่ให้
+// API เป็น source of truth
 export const emailSchema = z
   .string()
   .trim()

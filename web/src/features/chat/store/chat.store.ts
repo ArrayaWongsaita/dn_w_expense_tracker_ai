@@ -13,18 +13,17 @@ import type {
   ChatStatus,
 } from '../types';
 
-// The browser connects the socket itself, so it has to know where the socket
-// is. This is the documented exception to the BFF rule in docs/conventions.md;
-// everything else still goes through the Next.js server.
+// เบราว์เซอร์เป็นคนเชื่อมต่อ socket เอง จึงต้องรู้ว่ามันอยู่ที่ไหน นี่คือข้อยกเว้น
+// ที่เขียนไว้ใน docs/conventions.md สำหรับกฎ BFF ส่วนอย่างอื่นยังผ่านเซิร์ฟเวอร์
+// Next.js ทั้งหมด
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL;
 
-// The API acknowledges as soon as it accepts a request, so an ack that never
-// arrives means the socket dropped mid-emit. Without this the input would stay
-// disabled with nothing to retry.
+// API ตอบ ack ทันทีที่รับ request แล้ว ack ที่ไม่มาถึงจึงแปลว่า socket หลุดตอน
+// กำลังส่ง ถ้าไม่มีค่านี้ ช่องพิมพ์จะค้างปิดอยู่โดยไม่มีอะไรให้ลองใหม่
 const ACK_TIMEOUT_MS = 10_000;
 
-// 1–2000 characters is the API's rule (it is the source of truth); checking here
-// only spares a round trip for a message that cannot work.
+// กฎ 1–2000 ตัวอักษรเป็นของ API (API เป็น source of truth) การตรวจตรงนี้แค่
+// ประหยัดการวิ่งไปกลับหนึ่งรอบสำหรับข้อความที่ยังไงก็ใช้ไม่ได้
 const MAX_TEXT_LENGTH = 2000;
 
 const TEXT_TOO_LONG = 'ข้อความยาวเกิน 2000 ตัวอักษร';
@@ -36,8 +35,8 @@ const CONNECTION_ERROR = 'เชื่อมต่อแชทไม่ได้
 const SESSION_EXPIRED = 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่';
 const AGENT_FAILED = 'ผู้ช่วยตอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
 
-// Keyed by the ack codes of the spec; a code a newer API adds falls back to the
-// generic message instead of showing nothing.
+// ตั้ง key ตาม ack code ในสเปก ถ้า API เวอร์ชันใหม่เพิ่ม code มา ก็จะตกไปใช้
+// ข้อความกลาง ๆ แทนที่จะไม่แสดงอะไรเลย
 const ACK_MESSAGES: Record<string, string> = {
   INVALID_INPUT: 'ข้อความไม่ถูกต้อง',
   CHAT_BUSY,
@@ -50,23 +49,22 @@ export interface ChatStoreState {
   messages: ChatMessage[];
   approval: ChatApproval | null;
   busy: boolean;
-  // The answer as it streams in. chat:state replaces it at the end of the round.
+  // คำตอบที่ไหลเข้ามาทีละนิด chat:state จะแทนที่มันตอนจบรอบ
   streaming: string;
   error: string | null;
-  // Bumped by transactions:changed, so the page knows to refresh its data.
+  // ถูกบวกเพิ่มโดย transactions:changed หน้าเว็บจึงรู้ว่าต้อง refresh ข้อมูล
   dataVersion: number;
-  // Bumped by every chat:state, so a card can tell a new picture from the one it
-  // answered. Its own approval id doesn't change when a decision is lost.
+  // ถูกบวกเพิ่มโดย chat:state ทุกครั้ง การ์ดจึงแยกภาพใหม่จากภาพที่มันตอบไปแล้ว
+  // ได้ เพราะ approval id ของตัวมันเองไม่เปลี่ยนไปแม้คำตัดสินจะหลุดหาย
   stateVersion: number;
 }
 
 interface ChatStoreActions {
   connect: () => void;
   disconnect: () => void;
-  // Resolves false when the API refused the message, so the caller keeps it.
+  // คืน false เมื่อ API ปฏิเสธข้อความ ผู้เรียกจึงเก็บข้อความนั้นไว้ได้
   send: (text: string) => Promise<boolean>;
-  // Resolves false when the API refused the decision or never answered, so the
-  // card can offer its buttons again.
+  // คืน false เมื่อ API ปฏิเสธคำตัดสินหรือไม่ตอบมาเลย การ์ดจึงเปิดปุ่มให้กดใหม่ได้
   decide: (decisions: ChatDecision[]) => Promise<boolean>;
   reset: () => Promise<void>;
 }
@@ -86,21 +84,21 @@ const INITIAL_STATE: ChatStoreState = {
   stateVersion: 0,
 };
 
-// The socket is not state React renders, so it lives beside the store: a
-// re-render can never replace or drop it. It is created in connect(), which only
-// runs in an effect, never while rendering on the server.
+// socket ไม่ใช่ state ที่ React render ตัวมันจึงอยู่ข้าง ๆ store: การ re-render
+// ไม่มีทางแทนที่หรือทำมันหลุดหายได้ มันถูกสร้างใน connect() ซึ่งทำงานเฉพาะใน
+// effect ไม่เคยทำงานตอน render บนเซิร์ฟเวอร์
 let socket: ChatSocket | null = null;
-// Set by disconnect(), so the listeners' own cleanup doesn't fight a caller that
-// is deliberately closing the socket (logout, leaving the page).
+// disconnect() เป็นตัวตั้งค่านี้ การล้าง listeners ของมันเองจึงไม่ไปขัดกับคนที่
+// ตั้งใจปิด socket อยู่แล้ว (logout, ออกจากหน้า)
 let stopped = false;
-// One reconnect after the API hangs up; reset on every successful connect.
+// ต่อใหม่หนึ่งครั้งหลัง API ตัดสาย และถูกรีเซ็ตทุกครั้งที่เชื่อมต่อสำเร็จ
 let retried = false;
-// Why the last ticket request failed, so connect_error can show that instead of
-// a generic message.
+// สาเหตุที่การขอ ticket ครั้งล่าสุดล้มเหลว connect_error จึงแสดงอันนั้นแทน
+// ข้อความกลาง ๆ
 let ticketError: string | null = null;
 
-// Today for the agent, in the browser's own time zone. toISOString() would send
-// the UTC date, which is the wrong day for part of every day here.
+// วันนี้สำหรับ agent ตาม time zone ของเบราว์เซอร์เอง toISOString() จะส่งวันที่
+// ตาม UTC ซึ่งเป็นวันที่ผิดอยู่ช่วงหนึ่งของทุกวัน
 function localToday(): string {
   const now = new Date();
   const month = `${now.getMonth() + 1}`.padStart(2, '0');
@@ -114,16 +112,16 @@ function closeSocket(): void {
     return;
   }
 
-  // Listeners first: disconnect() emits "disconnect", and a socket nobody owns
-  // must not keep handlers that write to the store.
+  // ล้าง listeners ก่อน เพราะ disconnect() จะ emit "disconnect" และ socket ที่
+  // ไม่มีใครถืออยู่ต้องไม่เก็บ handler ที่เขียนลง store ไว้
   socket.removeAllListeners();
   socket.disconnect();
   socket = null;
 }
 
 export const useChatStore = create<ChatStore>()((set, get) => {
-  // Sends one event and waits for the API's answer. A socket that drops, or an
-  // API that stays silent, rejects instead of leaving the input disabled.
+  // ส่ง event หนึ่งตัวแล้วรอคำตอบจาก API ถ้า socket หลุดหรือ API เงียบไป มันจะ
+  // reject แทนที่จะปล่อยให้ช่องพิมพ์ค้างปิด
   async function acknowledge(response: Promise<ChatAck>): Promise<boolean> {
     let result: ChatAck;
 
@@ -139,7 +137,7 @@ export const useChatStore = create<ChatStore>()((set, get) => {
     }
 
     if (result.ok) {
-      // A refusal is only worth showing until the next command works.
+      // ข้อความปฏิเสธควรแสดงแค่จนกว่าคำสั่งถัดไปจะสำเร็จ
       set({ error: null });
       return true;
     }
@@ -148,8 +146,8 @@ export const useChatStore = create<ChatStore>()((set, get) => {
     return false;
   }
 
-  // Every (re)connection starts from the API's copy: another tab may have run a
-  // round while this one was away.
+  // ทุกครั้งที่ (ต่อ) เชื่อมต่อ เริ่มจากสำเนาของ API เพราะแท็บอื่นอาจคุยไปรอบหนึ่ง
+  // แล้วตอนที่แท็บนี้หลุดไป
   function sync(): void {
     if (!socket) {
       return;
@@ -162,13 +160,13 @@ export const useChatStore = create<ChatStore>()((set, get) => {
     ...INITIAL_STATE,
 
     connect() {
-      // Already connecting or connected: React 19 runs mount effects twice in
-      // development, and the panel can remount.
+      // กำลังเชื่อมต่อหรือเชื่อมต่ออยู่แล้ว: React 19 รัน effect ตอน mount สองครั้ง
+      // ในโหมด development และ panel ก็ remount ได้
       if (socket?.active) {
         return;
       }
 
-      // A socket that was closed by the server or by us cannot be reused.
+      // socket ที่ถูกเซิร์ฟเวอร์หรือตัวเราเองปิดไปแล้วนำกลับมาใช้ซ้ำไม่ได้
       closeSocket();
 
       if (!SOCKET_URL) {
@@ -185,13 +183,13 @@ export const useChatStore = create<ChatStore>()((set, get) => {
       set({ status: 'connecting', error: null });
 
       const next = io(SOCKET_URL, {
-        // The API is another origin: its HTTP polling handshake would need CORS,
-        // a WebSocket upgrade does not.
+        // API อยู่คนละ origin: handshake แบบ HTTP polling ต้องใช้ CORS ส่วนการ
+        // upgrade เป็น WebSocket ไม่ต้อง
         transports: ['websocket'],
-        // An ack that never arrives rejects instead of hanging.
+        // ack ที่ไม่มาถึงจะ reject แทนที่จะค้าง
         ackTimeout: ACK_TIMEOUT_MS,
-        // A function, so every attempt asks for its own short-lived ticket.
-        // The access token stays in its httpOnly cookie.
+        // เป็นฟังก์ชัน ทุกครั้งที่พยายามจึงขอ ticket อายุสั้นของตัวเอง ส่วน access
+        // token ยังอยู่ใน cookie แบบ httpOnly
         auth: (done) => {
           void (async () => {
             let result: Awaited<ReturnType<typeof getChatTicketAction>>;
@@ -199,7 +197,7 @@ export const useChatStore = create<ChatStore>()((set, get) => {
             try {
               result = await getChatTicketAction();
             } catch (error) {
-              // The Next.js server itself was unreachable.
+              // ติดต่อเซิร์ฟเวอร์ Next.js เองไม่ได้
               console.error(
                 'chat: ticket request failed',
                 error instanceof Error ? error.name : typeof error,
@@ -235,9 +233,9 @@ export const useChatStore = create<ChatStore>()((set, get) => {
         }
 
         if (reason === 'io server disconnect') {
-          // The API hung up, which means the session ended. The client never
-          // retries this one, so retry it once with a fresh ticket; if that is
-          // cut as well, the session really is over.
+          // API ตัดสาย แปลว่า session จบแล้ว client ไม่เคยลองใหม่เองในกรณีนี้ จึง
+          // ลองใหม่หนึ่งครั้งด้วย ticket ใหม่ ถ้าครั้งนั้นถูกตัดอีกก็คือ session จบ
+          // จริง ๆ
           if (retried) {
             set({ status: 'error', error: SESSION_EXPIRED });
             return;
@@ -249,14 +247,13 @@ export const useChatStore = create<ChatStore>()((set, get) => {
           return;
         }
 
-        // A transport drop: socket.io reconnects by itself, with backoff.
+        // transport หลุด: socket.io ต่อใหม่เองพร้อม backoff
         set({ status: 'connecting' });
       });
 
       next.on('connect_error', (error) => {
-        // The handshake was refused (missing or expired ticket, wrong origin).
-        // Socket.IO stops here, so the panel shows the state and the user can
-        // ask for a new attempt.
+        // handshake ถูกปฏิเสธ (ไม่มี ticket หรือ ticket หมดอายุ, origin ผิด)
+        // Socket.IO หยุดอยู่ตรงนี้ panel จึงแสดงสถานะให้ผู้ใช้ขอลองใหม่เอง
         set({
           status: 'error',
           error:
@@ -268,8 +265,8 @@ export const useChatStore = create<ChatStore>()((set, get) => {
       });
 
       next.on('chat:state', (state) => {
-        // The API sends the whole picture after each round, so a half-streamed
-        // answer is dropped here instead of being patched together.
+        // API ส่งภาพรวมมาทั้งก้อนหลังจบแต่ละรอบ คำตอบที่สตรีมมาครึ่ง ๆ จึงถูกทิ้ง
+        // ตรงนี้แทนที่จะเอามาประกอบต่อ
         set((current) => ({
           messages: state.messages,
           approval: state.approval,
@@ -297,9 +294,8 @@ export const useChatStore = create<ChatStore>()((set, get) => {
       closeSocket();
       retried = false;
       ticketError = null;
-      // dataVersion is only a counter the page compares against. Keeping it
-      // means logging out doesn't make ChatConnection refresh a page the user is
-      // already leaving.
+      // dataVersion เป็นแค่ตัวนับที่หน้าเว็บเอาไว้เทียบ การเก็บค่าเดิมไว้ทำให้ตอน
+      // logout ChatConnection ไม่ไป refresh หน้าที่ผู้ใช้กำลังออกไปแล้ว
       set({ ...INITIAL_STATE, dataVersion: get().dataVersion });
     },
 
@@ -307,8 +303,8 @@ export const useChatStore = create<ChatStore>()((set, get) => {
       const message = text.trim();
       const current = socket;
 
-      // The send button is disabled for empty text too; there is nothing to
-      // report when a caller sends it anyway.
+      // ปุ่มส่งถูกปิดไว้ตอนข้อความว่างอยู่แล้ว จึงไม่มีอะไรต้องรายงานถ้าคนเรียก
+      // ส่งมาอยู่ดี
       if (message.length === 0) {
         return false;
       }
@@ -341,7 +337,7 @@ export const useChatStore = create<ChatStore>()((set, get) => {
       }
 
       if (!approval) {
-        // Decided in another tab, or this card is out of date.
+        // ถูกตัดสินไปแล้วในแท็บอื่น หรือการ์ดใบนี้เก่าไปแล้ว
         set({ error: NO_PENDING_APPROVAL });
         return false;
       }
@@ -363,7 +359,7 @@ export const useChatStore = create<ChatStore>()((set, get) => {
         return;
       }
 
-      // The API refuses this while it is answering, with CHAT_BUSY.
+      // ระหว่างที่ API กำลังตอบอยู่ มันจะปฏิเสธคำสั่งนี้ด้วย CHAT_BUSY
       await acknowledge(current.emitWithAck('chat:reset'));
     },
   };

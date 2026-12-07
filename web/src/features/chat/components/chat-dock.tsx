@@ -12,9 +12,8 @@ import {
 import { useChatStore } from '../store/chat.store';
 import { ChatPanel } from './chat-panel';
 
-// Where the panel lives. Wide screens: a column next to the transactions, stuck
-// below the header and scrolling inside itself. Narrow screens: a sheet opened
-// from a floating button, which carries a dot while an approval is waiting.
+// ที่อยู่ของ panel จอกว้าง: คอลัมน์ข้างรายการ ยึดอยู่ใต้ header และเลื่อนใน
+// ตัวเอง จอแคบ: sheet ที่เปิดจากปุ่มลอย ซึ่งมีจุดขึ้นตอนมีคำขออนุมัติรออยู่
 export function ChatDock() {
   const approval = useChatStore((state) => state.approval);
   const [open, setOpen] = useState(false);
@@ -40,8 +39,8 @@ export function ChatDock() {
         )}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        {/* The panel brings its own header, so the sheet's title is only for
-            assistive tech. */}
+        {/* panel มี header ของตัวเองอยู่แล้ว title ของ sheet จึงมีไว้ให้
+            assistive tech เท่านั้น */}
         <SheetContent
           side="right"
           showCloseButton={false}

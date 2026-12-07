@@ -1,7 +1,7 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 
-// Shown when calling a Server Action fails outright: the action itself never
-// throws, so the Next.js server was unreachable or crashed.
+// ข้อความที่แสดงเมื่อเรียก Server Action ไม่สำเร็จเลย เพราะตัว action เองไม่เคย
+// throw แปลว่าเซิร์ฟเวอร์ Next.js ต่อไม่ติดหรือพังไปแล้ว
 export const CONNECTION_ERROR = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง';
 
 export interface ServerErrors<T extends FieldValues> {
@@ -9,8 +9,8 @@ export interface ServerErrors<T extends FieldValues> {
   formError?: string;
 }
 
-// Shows the errors a Server Action returned: each field error on its field,
-// and formError as a root error, which RHF clears on the next submit.
+// แสดง error ที่ Server Action คืนมา: error ของ field ไปอยู่ที่ field นั้น และ
+// formError เป็น root error ซึ่ง RHF จะล้างให้เองตอน submit ครั้งถัดไป
 export function setServerErrors<T extends FieldValues>(
   setError: UseFormSetError<T>,
   { fieldErrors, formError }: ServerErrors<T>,

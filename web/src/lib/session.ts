@@ -3,25 +3,25 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { ACCESS_TOKEN_COOKIE } from './session-cookie';
 
-// The cookie goes this many seconds before the token does, so a request sent
-// just before expiry doesn't reach the API with an expired token.
+// cookie หมดอายุก่อน token เท่านี้วินาที request ที่ส่งมาใกล้ ๆ ตอนหมดอายุจึง
+// ไม่ไปถึง API พร้อม token ที่หมดอายุแล้ว
 const EXPIRY_BUFFER_SECONDS = 30;
 
-// Keeps the API's access token in an httpOnly cookie, so browser JavaScript
-// can never read it. The cookie expires shortly before the token.
+// เก็บ access token ของ API ไว้ใน cookie แบบ httpOnly JavaScript ในเบราว์เซอร์
+// จึงอ่านไม่ได้เลย โดย cookie จะหมดอายุก่อน token เล็กน้อย
 export async function setAccessToken(token: string): Promise<void> {
   const cookieStore = await cookies();
 
   cookieStore.set(ACCESS_TOKEN_COOKIE, token, {
     httpOnly: true,
-    // Off in development: some browsers (Safari) drop Secure cookies on
-    // http://localhost.
+    // ปิดในโหมด development เพราะบางเบราว์เซอร์ (Safari) ทิ้ง cookie แบบ
+    // Secure บน http://localhost
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    // maxAge, not expires: the browser counts it from when it receives the
-    // cookie, so a wrong clock on the user's machine doesn't matter. 0 deletes
-    // the cookie, which is right for a token that is about to expire anyway.
+    // ใช้ maxAge ไม่ใช่ expires เพราะเบราว์เซอร์นับจากตอนที่ได้รับ cookie
+    // นาฬิกาในเครื่องผู้ใช้ตั้งผิดก็ไม่กระทบ ส่วนค่า 0 คือลบ cookie ซึ่งตรงกับ
+    // token ที่กำลังจะหมดอายุอยู่แล้ว
     maxAge: Math.max(
       0,
       readExpiry(token) - Math.floor(Date.now() / 1000) - EXPIRY_BUFFER_SECONDS,
@@ -29,22 +29,22 @@ export async function setAccessToken(token: string): Promise<void> {
   });
 }
 
-// The token to send to the API, or undefined when signed out. Not verified
-// here: the API checks it on every request.
+// token ที่จะส่งให้ API หรือ undefined เมื่อยังไม่ login ไม่มีการตรวจสอบที่นี่
+// เพราะ API ตรวจมันทุก request
 export async function getAccessToken(): Promise<string | undefined> {
   const cookieStore = await cookies();
   return cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
 }
 
-// Logs the browser out. The token itself stays valid until it expires: the
-// API has no way to revoke it.
+// ออกจากระบบฝั่งเบราว์เซอร์ ตัว token ยังใช้ได้จนกว่าจะหมดอายุ เพราะ API ไม่มี
+// ทางเพิกถอนมัน
 export async function clearAccessToken(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(ACCESS_TOKEN_COOKIE);
 }
 
-// Reads the exp claim (seconds since epoch) without verifying the signature:
-// the API verifies the token, this only decides when the cookie expires.
+// อ่าน claim exp (วินาทีนับจาก epoch) โดยไม่ตรวจสอบ signature เพราะ API เป็น
+// ตัวตรวจ token ที่นี่แค่ใช้ตัดสินว่า cookie จะหมดอายุเมื่อไร
 function readExpiry(token: string): number {
   const payload = token.split('.')[1] ?? '';
   const claims = JSON.parse(

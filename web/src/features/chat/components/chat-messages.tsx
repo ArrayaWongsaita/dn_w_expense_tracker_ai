@@ -4,17 +4,17 @@ import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { useChatStore } from '../store/chat.store';
 
-// The conversation. Plain text only: the agent is asked not to write markdown,
-// and pre-wrap keeps its line breaks. Long words wrap instead of widening the
-// panel, and the list follows the newest message.
+// บทสนทนา เป็นข้อความล้วน เพราะสั่ง agent ไว้แล้วว่าห้ามเขียน markdown และ
+// pre-wrap ช่วยคงการขึ้นบรรทัดของมันไว้ คำยาวจะตัดขึ้นบรรทัดใหม่แทนที่จะดัน panel
+// ให้กว้างออกไป และรายการจะเลื่อนตามข้อความล่าสุด
 export function ChatMessages() {
   const messages = useChatStore((state) => state.messages);
   const streaming = useChatStore((state) => state.streaming);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // The panel is the scroll container. 'nearest' keeps the page itself from
-    // jumping while tokens arrive.
+    // panel เป็นตัวเลื่อน 'nearest' กันไม่ให้ตัวหน้าเว็บกระโดดระหว่างที่ token
+    // ไหลเข้ามา
     bottom.current?.scrollIntoView({ block: 'nearest' });
   }, [messages, streaming]);
 

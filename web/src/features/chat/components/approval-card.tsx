@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { useChatStore } from '../store/chat.store';
 import type { ChatAction, ChatApproval, ChatDecision } from '../types';
 
-// The fields a write can carry, in the order the card shows them.
+// field ที่การเขียนหนึ่งครั้งส่งมาได้ เรียงตามลำดับที่การ์ดแสดง
 const FIELD_ORDER = [
   'transactionDate',
   'type',
@@ -46,14 +46,13 @@ const EMPTY_VALUE = 'ไม่ระบุ';
 interface Row {
   label: string;
   value: string;
-  // undefined when the field is not being compared (create, delete); otherwise
-  // whether this field is the part the update changes.
+  // เป็น undefined เมื่อ field นี้ไม่ได้อยู่ในการเทียบ (create, delete) นอกนั้น
+  // บอกว่า field นี้คือส่วนที่ update เปลี่ยนหรือไม่
   changed?: boolean;
 }
 
-// Values arrive as untrusted JSON from the model, so each one is narrowed before
-// it is shown. Nothing here prints an id: the card is for deciding, not for
-// reading the tool call.
+// ค่ามาเป็น JSON ที่ไม่น่าไว้ใจจากโมเดล แต่ละค่าจึงถูกจำกัดชนิดก่อนแสดง ที่นี่ไม่
+// พิมพ์ id ออกมาเลย เพราะการ์ดไว้ใช้ตัดสินใจ ไม่ใช่ไว้อ่าน tool call
 function display(field: ActionField, value: unknown): string {
   switch (field) {
     case 'type':
@@ -64,7 +63,7 @@ function display(field: ActionField, value: unknown): string {
     case 'amount':
       return typeof value === 'number' ? formatAmount(value) : EMPTY_VALUE;
     case 'transactionDate':
-      // A day only; anything else would make formatDate produce an invalid date.
+      // รับเฉพาะรูปแบบวันเท่านั้น ค่าอื่นจะทำให้ formatDate ได้วันที่ที่ไม่ถูกต้อง
       return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
         ? formatDate(value)
         : EMPTY_VALUE;
@@ -73,7 +72,7 @@ function display(field: ActionField, value: unknown): string {
         ? value
         : EMPTY_VALUE;
     case 'note':
-      // null clears the note, which reads as "not set" here.
+      // null คือการล้างบันทึก ซึ่งที่นี่อ่านเป็น "ไม่ระบุ"
       return typeof value === 'string' && value.length > 0
         ? value
         : EMPTY_VALUE;
@@ -89,9 +88,9 @@ function rowsFromArgs(args: Record<string, unknown>): Row[] {
   );
 }
 
-// The whole row, so the user can tell which transaction is being changed: a
-// changed field reads "เดิม → ใหม่", the rest stay muted as they are. A value the
-// agent sent but did not actually change counts as unchanged.
+// แสดงทั้งแถว ผู้ใช้จึงบอกได้ว่ากำลังเปลี่ยนรายการไหน: field ที่เปลี่ยนอ่านเป็น
+// "เดิม → ใหม่" ส่วนที่เหลือคงสีจางไว้ตามเดิม ค่าที่ agent ส่งมาแต่ไม่ได้เปลี่ยน
+// จริงก็นับว่าไม่เปลี่ยน
 function rowsFromChange(
   args: Record<string, unknown>,
   current: Transaction,
@@ -112,7 +111,7 @@ function rowsFromChange(
   });
 }
 
-// The row that will be gone.
+// แถวที่จะหายไป
 function rowsFromTransaction(current: Transaction): Row[] {
   return FIELD_ORDER.map((field) => ({
     label: FIELD_LABEL[field],
@@ -120,8 +119,8 @@ function rowsFromTransaction(current: Transaction): Row[] {
   }));
 }
 
-// A row the API could not find (another user's id, or one already deleted) has
-// no values to show, but the user still gets to answer.
+// แถวที่ API หาไม่เจอ (id ของผู้ใช้อื่น หรือถูกลบไปแล้ว) ไม่มีค่าให้แสดง แต่
+// ผู้ใช้ยังตอบได้อยู่
 function describe(action: ChatAction): { rows: Row[]; missing: boolean } {
   if (action.tool === 'create_transaction') {
     return { rows: rowsFromArgs(action.args), missing: false };
@@ -149,7 +148,7 @@ function ActionValues({ rows }: { rows: Row[] }) {
           <dd
             className={cn(
               'text-right break-words',
-              // undefined means the field is not part of a comparison.
+              // undefined หมายถึง field นี้ไม่ได้อยู่ในการเทียบ
               row.changed === true && 'font-medium',
               row.changed === false && 'text-muted-foreground',
             )}
@@ -162,25 +161,25 @@ function ActionValues({ rows }: { rows: Row[] }) {
   );
 }
 
-// One request for the user's approval. With a single action the two buttons
-// answer straight away; with several the user decides each one and confirms
-// once, because chat:decide takes one list of decisions for the whole request.
+// คำขออนุมัติหนึ่งครั้งจากผู้ใช้ ถ้ามี action เดียว สองปุ่มจะตอบให้ทันที ถ้ามี
+// หลายอันผู้ใช้ต้องเลือกทีละอันแล้วยืนยันครั้งเดียว เพราะ chat:decide รับ
+// decisions เป็นลิสต์เดียวสำหรับทั้งคำขอ
 export function ApprovalCard({ approval }: { approval: ChatApproval }) {
   const decide = useChatStore((state) => state.decide);
   const busy = useChatStore((state) => state.busy);
   const stateVersion = useChatStore((state) => state.stateVersion);
-  // The wide screen keeps a panel mounted behind the sheet's copy, so the radio
-  // ids need a prefix per instance: a label click has to reach its own card, not
-  // the hidden one.
+  // บนจอกว้างยังมี panel ค้างอยู่ข้างหลังสำเนาใน sheet id ของ radio จึงต้องมี
+  // prefix ต่างกันในแต่ละอินสแตนซ์: การคลิก label ต้องไปถึงการ์ดของตัวเอง ไม่ใช่
+  // ใบที่ซ่อนอยู่
   const instanceId = useId();
   const [decisions, setDecisions] = useState<(ChatDecision | null)[]>(() =>
     approval.actions.map(() => null),
   );
-  // Disabled after a send that the API accepted: it applies the decisions and
-  // would answer a second attempt with NO_PENDING_APPROVAL.
+  // ปิดหลังส่งไปแล้วและ API รับแล้ว เพราะมันใช้คำตัดสินไปแล้ว และจะตอบครั้งที่สอง
+  // ด้วย NO_PENDING_APPROVAL
   const [sent, setSent] = useState(false);
-  // The chat:state this card answered. A newer one that still carries the
-  // request means the decision never landed.
+  // chat:state ที่การ์ดใบนี้ตอบไป ถ้ามีอันใหม่กว่าที่ยังมีคำขอนี้อยู่ แปลว่าคำ
+  // ตัดสินไปไม่ถึง
   const answeredAt = useRef<number | null>(null);
 
   useEffect(() => {
@@ -192,8 +191,8 @@ export function ApprovalCard({ approval }: { approval: ChatApproval }) {
       return;
     }
 
-    // A newer state still shows this request as pending: the answer was lost on
-    // the way (a dropped socket, a reconnect). Let the user give it again.
+    // state ที่ใหม่กว่ายังเห็นคำขอนี้ค้างอยู่ แปลว่าคำตอบหายไประหว่างทาง (socket
+    // หลุด, ต่อใหม่) ปล่อยให้ผู้ใช้ตอบอีกครั้ง
     setSent(false);
   }, [sent, busy, stateVersion]);
 
@@ -208,8 +207,8 @@ export function ApprovalCard({ approval }: { approval: ChatApproval }) {
     setSent(true);
 
     void decide(list).then((accepted) => {
-      // Refused (busy, decided elsewhere) or never acknowledged: the card must
-      // stay answerable rather than claim the answer was sent.
+      // ถูกปฏิเสธ (กำลังยุ่ง, ถูกตัดสินที่อื่น) หรือไม่มี ack กลับมา: การ์ดต้องยัง
+      // ตอบได้อยู่ ดีกว่าอ้างว่าส่งคำตอบไปแล้ว
       if (!accepted) {
         setSent(false);
       }

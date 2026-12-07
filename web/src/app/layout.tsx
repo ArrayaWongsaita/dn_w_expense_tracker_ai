@@ -9,7 +9,7 @@ const ibmPlexSans = IBM_Plex_Sans({
   subsets: ['latin'],
 });
 
-// IBM Plex Sans has no Thai glyphs, so Thai text falls through to this font.
+// IBM Plex Sans ไม่มีตัวอักษรไทย ข้อความไทยจึงตกไปใช้ฟอนต์นี้
 const ibmPlexSansThai = IBM_Plex_Sans_Thai({
   variable: '--font-ibm-plex-sans-thai',
   subsets: ['thai'],
@@ -20,8 +20,8 @@ export const metadata: Metadata = {
   title: 'Expense Tracker',
 };
 
-// Plain prop types, not the generated LayoutProps: tsc must pass before the
-// first build has written .next/types.
+// ใช้ prop type ตรง ๆ ไม่ใช้ LayoutProps ที่ generate มา เพราะ tsc ต้องผ่านก่อน
+// การ build ครั้งแรกจะเขียน .next/types ลงไป
 export default function RootLayout({
   children,
 }: {
@@ -38,7 +38,7 @@ export default function RootLayout({
     >
       <body>
         {children}
-        {/* One for the whole app: any component can call toast(). */}
+        {/* ตัวเดียวทั้งแอป: component ไหนก็เรียก toast() ได้ */}
         <Toaster />
       </body>
     </html>

@@ -3,8 +3,8 @@ import 'server-only';
 import axios, { isAxiosError } from 'axios';
 import { getAccessToken } from './session';
 
-// Only the Next.js server talks to the API (BFF): a Client Component that
-// imports this module fails the build instead of leaking API_URL.
+// คุยกับ API เฉพาะเซิร์ฟเวอร์ Next.js เท่านั้น (BFF): ถ้า Client Component
+// import โมดูลนี้ build จะพังแทนที่จะปล่อย API_URL รั่วออกไป
 const baseURL = process.env.API_URL;
 
 if (!baseURL) {
@@ -17,9 +17,9 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Every request carries the signed-in user's token, so features/*/api never
-// handle it. Reads the request's cookies, so the API can only be called while
-// handling a request (not inside 'use cache').
+// ทุก request แนบ token ของคนที่ login อยู่ให้เอง features/*/api จึงไม่ต้องยุ่ง
+// กับ token เลย อ่าน cookie ของ request ปัจจุบัน API จึงเรียกได้เฉพาะตอนที่
+// กำลังจัดการ request อยู่ (ไม่ใช่ใน 'use cache')
 api.interceptors.request.use(async (config) => {
   const token = await getAccessToken();
 
@@ -30,7 +30,7 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
-// Response envelopes of the NestJS API.
+// รูปแบบ envelope ของ response จาก NestJS API
 export interface ApiSuccess<T> {
   data: T;
 }
@@ -48,11 +48,11 @@ export interface ApiErrorBody {
   };
 }
 
-// The only error the API layer throws. It holds no request config, so the
-// request body (e.g. a password) can't end up in logs through it.
+// error ชนิดเดียวที่ layer API โยนออกมา มันไม่เก็บ config ของ request ไว้ body
+// ของ request (เช่น password) จึงหลุดไปใน log ผ่านทางนี้ไม่ได้
 export class ApiError extends Error {
   constructor(
-    // 0 when no response arrived (API down, timeout).
+    // เป็น 0 เมื่อไม่มี response กลับมา (API ล่ม, timeout)
     readonly status: number,
     readonly code: string,
     message: string,
@@ -75,7 +75,7 @@ function toApiError(error: unknown): ApiError {
   const { status, data } = error.response;
   const body = data?.error;
 
-  // Something other than the API answered (e.g. a proxy's HTML error page).
+  // มีอย่างอื่นตอบมา ไม่ใช่ API (เช่นหน้า HTML error ของ proxy)
   if (typeof body?.code !== 'string') {
     return new ApiError(
       status,
@@ -91,9 +91,9 @@ api.interceptors.response.use(undefined, (error: unknown) =>
   Promise.reject(toApiError(error)),
 );
 
-// Maps the details of a VALIDATION_ERROR to a form's fields, keeping the first
-// message per field. The API names fields after the request body; details for
-// fields the form doesn't have are dropped.
+// แปลง details ของ VALIDATION_ERROR ให้เป็น field ของฟอร์ม โดยเก็บ message แรก
+// ของแต่ละ field ไว้ API ตั้งชื่อ field ตาม body ของ request ส่วน detail ของ
+// field ที่ฟอร์มไม่มีจะถูกทิ้ง
 export function toFieldErrors<F extends string>(
   error: ApiError,
   fields: readonly F[],

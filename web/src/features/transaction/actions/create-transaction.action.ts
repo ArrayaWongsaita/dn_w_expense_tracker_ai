@@ -18,12 +18,12 @@ export type CreateTransactionActionResult =
   | {
       ok: false;
       fieldErrors: CreateTransactionFieldErrors;
-      // An error that belongs to no single field, shown above the form.
+      // error ที่ไม่ได้เป็นของ field ไหนเลย แสดงเหนือฟอร์ม
       formError?: string;
     };
 
-// The form is sent as its raw values (the amount is a string), so this parses
-// exactly what the form's schema parses, including the amount conversion.
+// ฟอร์มถูกส่งมาเป็นค่าดิบ ๆ (จำนวนเงินยังเป็น string) ที่นี่จึง parse ด้วย schema
+// ตัวเดียวกับที่ฟอร์มใช้ รวมถึงการแปลงจำนวนเงินด้วย
 const FIELDS = [
   'type',
   'amount',
@@ -32,8 +32,8 @@ const FIELDS = [
   'transactionDate',
 ] as const;
 
-// A Server Action is a public endpoint: anyone can call it without the form,
-// so the input is untrusted and validated again here.
+// Server Action คือ endpoint สาธารณะ ใครก็เรียกได้โดยไม่ผ่านฟอร์ม input จึงไม่
+// ไว้ใจได้ และต้อง validate ซ้ำที่นี่
 export async function createTransactionAction(
   input: unknown,
 ): Promise<CreateTransactionActionResult> {
@@ -54,8 +54,8 @@ export async function createTransactionAction(
     };
   }
 
-  // Never throw from here: the client would get a generic error instead of a
-  // result it can show.
+  // ห้าม throw จากตรงนี้เด็ดขาด ไม่อย่างนั้นฝั่ง client จะได้ error กว้าง ๆ
+  // แทนผลลัพธ์ที่เอาไปแสดงได้
   try {
     await createTransaction(parsed.data);
   } catch (error) {
@@ -68,8 +68,8 @@ export async function createTransactionAction(
 async function toFailure(
   error: unknown,
 ): Promise<CreateTransactionActionResult> {
-  // The form's own schema already passed, so the API can only disagree about
-  // a field when its rules are stricter than ours.
+  // schema ของฟอร์มผ่านมาแล้ว API จึงจะเห็นต่างเรื่อง field ได้ก็เฉพาะตอนที่กฎ
+  // ของมันเข้มกว่าของเรา
   if (error instanceof ApiError && error.code === 'VALIDATION_ERROR') {
     const fieldErrors = toFieldErrors(error, FIELDS);
 

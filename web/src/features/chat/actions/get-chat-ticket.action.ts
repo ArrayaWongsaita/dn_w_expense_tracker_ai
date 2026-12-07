@@ -8,9 +8,9 @@ import type { GetChatTicketActionResult } from '../types';
 const CONNECTION_ERROR = 'เชื่อมต่อแชทไม่ได้ กรุณาลองใหม่อีกครั้ง';
 const UNAUTHENTICATED = 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่';
 
-// The one thing the browser needs before it can open the socket, and the one
-// reason it can't call the API itself. Called on every (re)connection attempt,
-// so a ticket is only ever spent on the attempt that asked for it.
+// สิ่งเดียวที่เบราว์เซอร์ต้องมีก่อนเปิด socket และเป็นเหตุผลเดียวที่มันเรียก API
+// เองไม่ได้ ถูกเรียกทุกครั้งที่พยายาม (ต่อ) เชื่อมต่อ ticket จึงถูกใช้ไปเฉพาะกับ
+// ความพยายามที่ขอมาเท่านั้น
 export async function getChatTicketAction(): Promise<GetChatTicketActionResult> {
   try {
     return { ok: true, ticket: await getChatTicket() };
@@ -20,14 +20,14 @@ export async function getChatTicketAction(): Promise<GetChatTicketActionResult> 
       return { ok: false, formError: CONNECTION_ERROR };
     }
 
-    // Same rule as the other actions: drop the cookie and let the next render
-    // find no session, rather than redirecting from here.
+    // กฎเดียวกับ action ตัวอื่น: ลบ cookie แล้วปล่อยให้ render รอบถัดไปไม่เจอ
+    // session แทนที่จะ redirect จากตรงนี้
     if (error.code === 'UNAUTHENTICATED') {
       await clearAccessToken();
       return { ok: false, formError: UNAUTHENTICATED };
     }
 
-    // Status and code only; ApiError carries no request data.
+    // เอาแค่ status กับ code เพราะ ApiError ไม่มีข้อมูลของ request ติดมา
     console.error(
       `getChatTicketAction: API error ${error.status} ${error.code}`,
     );

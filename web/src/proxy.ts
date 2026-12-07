@@ -1,18 +1,17 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { ACCESS_TOKEN_COOKIE } from '@/lib/session-cookie';
 
-// Pages for signed-out users. Every other page requires sign-in, so a new page
-// is protected without being listed (like the API's global guard).
+// หน้าที่เปิดให้คนที่ยังไม่ login ทุกหน้าอื่นต้อง login ก่อน หน้าใหม่จึงถูก
+// ป้องกันไว้เองโดยไม่ต้องมาเพิ่มในรายการ (เหมือน global guard ของ API)
 const PUBLIC_ROUTES = ['/login', '/register'];
 
-// Sends signed-out users to /login and signed-in users away from /login and
-// /register. An optimistic check: it only looks for the cookie and never
-// verifies the token, because Proxy runs on every request, prefetches
-// included. A fake cookie gets through to an empty page but no data: the API
-// verifies the token on every request.
+// ส่งคนที่ยังไม่ login ไป /login และส่งคนที่ login แล้วออกจาก /login กับ
+// /register เป็นการเช็คแบบหวังผลไว้ก่อน: ดูแค่ว่ามี cookie ไหม ไม่ตรวจ token
+// เลย เพราะ Proxy ทำงานทุก request รวมถึง prefetch ถ้า cookie ปลอมก็ผ่านไปถึง
+// หน้าเปล่าที่ไม่มีข้อมูล เพราะ API ตรวจ token ทุก request
 export function proxy(request: NextRequest) {
-  // Server Actions are POSTs to the page that calls them; a redirect would
-  // break the call. Each action checks what it needs itself.
+  // Server Action เป็น POST ไปยังหน้าที่เรียกมัน การ redirect จะทำให้การเรียก
+  // นั้นพัง แต่ละ action จึงตรวจสิ่งที่ตัวเองต้องใช้เอง
   if (request.headers.has('next-action')) {
     return NextResponse.next();
   }
@@ -32,7 +31,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip Next.js internals and files with an extension (public/ assets,
-  // favicon), so redirects never block CSS, JS or images.
+  // ข้ามไฟล์ภายในของ Next.js และไฟล์ที่มีนามสกุล (ไฟล์ใน public/, favicon)
+  // การ redirect จึงไม่ไปขวาง CSS, JS หรือรูปภาพ
   matcher: ['/((?!_next/static|_next/image|.*\\..*).*)'],
 };

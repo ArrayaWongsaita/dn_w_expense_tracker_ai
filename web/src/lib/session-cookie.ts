@@ -1,3 +1,3 @@
-// Kept apart from session.ts so proxy.ts can import it without pulling in
-// next/headers and server-only.
+// แยกออกจาก session.ts เพื่อให้ proxy.ts import ได้โดยไม่ลาก next/headers และ
+// server-only มาด้วย
 export const ACCESS_TOKEN_COOKIE = 'access_token';

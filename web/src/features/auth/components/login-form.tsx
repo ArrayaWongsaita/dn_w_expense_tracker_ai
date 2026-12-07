@@ -25,7 +25,7 @@ import {
 export function LoginForm() {
   const form = useForm<LoginFormInput, unknown, LoginFormValues>({
     resolver: zodResolver(loginSchema),
-    // Validate a field once the user leaves it, then on every change.
+    // ตรวจ field ตอนที่ผู้ใช้เลื่อนออกจากช่องนั้นก่อน แล้วค่อยตรวจทุกครั้งที่แก้
     mode: 'onTouched',
     defaultValues: { email: '', password: '' },
   });
@@ -39,15 +39,15 @@ export function LoginForm() {
       try {
         result = await loginAction(values);
       } catch (error) {
-        // Show it in the form instead of the error boundary.
+        // แสดงในฟอร์มแทนที่จะปล่อยให้ error boundary จัดการ
         console.error(error);
         form.setError('root.server', { message: CONNECTION_ERROR });
         return;
       }
 
       if (result.ok) {
-        // Calling push inside startTransition keeps isPending true until the
-        // home page has rendered.
+        // เรียก push ใน startTransition เพื่อให้ isPending เป็น true ไปจนกว่า
+        // หน้า home จะ render เสร็จ
         startTransition(() => router.push('/'));
         return;
       }

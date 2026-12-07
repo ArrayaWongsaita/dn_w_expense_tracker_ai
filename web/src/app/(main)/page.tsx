@@ -4,9 +4,8 @@ import { ChatDock } from '@/features/chat/components/chat-dock';
 import { TransactionSkeleton } from '@/features/transaction/components/transaction-skeleton';
 import { TransactionView } from '@/features/transaction/components/transaction-view';
 
-// The page shell is static; the totals, form and rows stream in behind Suspense,
-// which is where the session is read. The chat sits beside them on a wide screen
-// and in a sheet on a narrow one.
+// โครงหน้าเป็น static ส่วนยอดรวม ฟอร์ม และแถวไหลเข้ามาอยู่หลัง Suspense ซึ่งเป็น
+// ที่ที่อ่าน session แชทอยู่ข้าง ๆ กันบนจอกว้าง และอยู่ใน sheet บนจอแคบ
 export default function HomePage() {
   return (
     <div className="mx-auto w-full max-w-3xl p-4 lg:max-w-6xl">
@@ -18,8 +17,7 @@ export default function HomePage() {
         </div>
         <ChatDock />
       </div>
-      {/* Outside the panel's own tree: opening or closing the sheet must not
-          drop the socket. */}
+      {/* อยู่นอก tree ของ panel เอง: การเปิดหรือปิด sheet ต้องไม่ทำให้ socket หลุด */}
       <ChatConnection />
     </div>
   );

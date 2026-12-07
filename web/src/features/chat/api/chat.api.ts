@@ -2,11 +2,11 @@ import 'server-only';
 
 import { api, type ApiSuccess } from '@/lib/api';
 
-// A 60-second ticket for the socket handshake. The access token stays in its
-// httpOnly cookie and never reaches the browser, so the socket gets a ticket
-// that is useless anywhere else instead.
+// ticket อายุ 60 วินาทีสำหรับ handshake ของ socket access token ยังอยู่ใน cookie
+// แบบ httpOnly และไม่เคยไปถึงเบราว์เซอร์ socket จึงได้ ticket ที่เอาไปใช้ที่อื่น
+// ไม่ได้แทน
 //
-// Throws ApiError on failure, UNAUTHENTICATED included.
+// โยน ApiError เมื่อล้มเหลว รวมถึง UNAUTHENTICATED
 export async function getChatTicket(): Promise<string> {
   const res = await api.post<ApiSuccess<{ ticket: string }>>('/chat/ticket');
 

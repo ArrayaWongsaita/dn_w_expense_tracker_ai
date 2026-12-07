@@ -4,18 +4,17 @@ import { Logo } from '@/components/logo';
 import { getCurrentUser } from '@/features/auth/current-user';
 import { AccountMenu, AccountMenuFallback } from './account-menu';
 
-// Reads the session, so it sits behind Suspense: the rest of the header stays
-// in the static shell and shows at once.
+// ตัวนี้อ่าน session จึงอยู่หลัง Suspense: ส่วนที่เหลือของ header ยังอยู่ใน
+// static shell และขึ้นให้เห็นทันที
 async function CurrentAccountMenu() {
   const user = await getCurrentUser();
 
-  // Pick the field here: the whole user must not reach the Client Component.
+  // เลือก field เอาไว้ตรงนี้ เพราะ user ทั้งก้อนต้องไม่ไปถึง Client Component
   return <AccountMenu email={user.email} />;
 }
 
-// The top bar of every signed-in page: the app name on the left, the account
-// menu on the right. It shows only what works; anything else comes with its
-// feature.
+// แถบด้านบนของทุกหน้าที่ต้อง login: ชื่อแอปอยู่ซ้าย เมนูบัญชีอยู่ขวา ที่นี่แสดง
+// เฉพาะสิ่งที่มีอยู่จริง ส่วนอย่างอื่นมาพร้อม feature ของมัน
 export function Header() {
   return (
     <header className="sticky top-0 z-50 flex h-14 items-center justify-between gap-2 bg-card px-4 shadow-sm">

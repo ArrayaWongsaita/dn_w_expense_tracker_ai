@@ -5,8 +5,8 @@ import { SummaryCards } from './summary-cards';
 import { TransactionForm } from './transaction-form';
 import { TransactionList } from './transaction-list';
 
-// The signed-in user's transactions: totals, the form, then the rows. Loads
-// them, so it renders behind Suspense.
+// รายการของผู้ใช้ที่ login อยู่: ยอดรวม ฟอร์ม แล้วก็ตัวแถว เพราะตัวนี้เป็นคนโหลด
+// ข้อมูล จึง render อยู่หลัง Suspense
 export async function TransactionView() {
   let data: TransactionListData;
 

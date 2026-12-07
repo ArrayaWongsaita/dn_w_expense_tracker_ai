@@ -20,9 +20,9 @@ import { ApprovalCard } from './approval-card';
 import { ChatInput } from './chat-input';
 import { ChatMessages } from './chat-messages';
 
-// The whole panel: a header with the reset, the conversation (which scrolls), the
-// pending approval, then the input. `onClose` is passed only by the sheet, which
-// has no room for its own close button next to the reset.
+// panel ทั้งใบ: header ที่มีปุ่มเริ่มใหม่ บทสนทนา (ซึ่งเลื่อนได้) คำขออนุมัติที่
+// ค้างอยู่ แล้วก็ช่องพิมพ์ `onClose` ส่งมาเฉพาะจาก sheet ซึ่งไม่มีที่ให้ปุ่มปิด
+// ของตัวเองข้าง ๆ ปุ่มเริ่มใหม่
 export function ChatPanel({ onClose }: { onClose?: () => void }) {
   const status = useChatStore((state) => state.status);
   const busy = useChatStore((state) => state.busy);
@@ -43,7 +43,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
             type="button"
             variant="ghost"
             size="sm"
-            // The API answers CHAT_BUSY while it is thinking, so don't ask.
+            // ระหว่างที่ API กำลังคิดอยู่ มันจะตอบ CHAT_BUSY จึงไม่ต้องถามไป
             disabled={status !== 'connected' || busy}
             onClick={() => setConfirmOpen(true)}
           >
@@ -68,8 +68,8 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
           <Alert variant="destructive">
             <CircleAlertIcon />
             <AlertTitle>{error}</AlertTitle>
-            {/* A refused handshake stops the client on its own: offer a new
-                attempt with a fresh ticket. Ack errors have no such button. */}
+            {/* handshake ที่ถูกปฏิเสธทำให้ client หยุดเอง จึงเสนอให้ลองใหม่ด้วย
+                ticket ใหม่ ส่วน error จาก ack ไม่มีปุ่มนี้ */}
             {status === 'error' && (
               <AlertAction>
                 <Button
@@ -91,9 +91,8 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
       </div>
       {approval && (
         <div className="max-h-72 shrink-0 overflow-y-auto border-t p-3">
-          {/* Keyed: the next approval is a new card, so the answers chosen for
-              this one (and the disabled state after sending) must not carry
-              over. */}
+          {/* ใส่ key ไว้: คำขออนุมัติถัดไปเป็นการ์ดใบใหม่ คำตอบที่เลือกไว้ของใบนี้
+              (และสถานะปิดปุ่มหลังส่ง) จึงต้องไม่ค้างมาถึงใบใหม่ */}
           <ApprovalCard key={approval.id} approval={approval} />
         </div>
       )}

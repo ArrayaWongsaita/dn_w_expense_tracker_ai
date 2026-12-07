@@ -1,15 +1,15 @@
 import 'server-only';
 
-// Shared by the transaction actions. Not 'use server': every export of such a
-// file becomes a callable action, and these are helpers.
+// ใช้ร่วมกันใน action ของ transaction ไม่ใส่ 'use server' เพราะทุก export ของ
+// ไฟล์แบบนั้นจะกลายเป็น action ที่เรียกได้ ซึ่งของพวกนี้เป็นแค่ helper
 
 import { z } from 'zod';
 import { ApiError } from '@/lib/api';
 import { clearAccessToken } from '@/lib/session';
 import type { TransactionIdInput } from '../schemas/transaction-id.schema';
 
-// No fieldErrors: the delete button has no field for the user to fix, so every
-// failure is one message for a toast.
+// ไม่มี fieldErrors เพราะปุ่มลบไม่มี field ให้ผู้ใช้แก้ ความล้มเหลวทุกกรณีจึง
+// เป็นข้อความเดียวสำหรับ toast
 export type DeleteTransactionActionResult =
   { ok: true } | { ok: false; formError: string };
 
@@ -17,7 +17,7 @@ const FORM_ERROR = 'ทำรายการไม่สำเร็จ กร�
 const UNAUTHENTICATED = 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่';
 const TRANSACTION_NOT_FOUND = 'ไม่พบรายการนี้ อาจถูกลบไปแล้ว';
 
-// The toast the delete button shows for anything the API refused.
+// ข้อความ toast ที่ปุ่มลบแสดงเมื่อ API ปฏิเสธอะไรก็ตาม
 export async function toTransactionActionFailure(
   error: unknown,
   actionName: string,
@@ -27,26 +27,26 @@ export async function toTransactionActionFailure(
     return FORM_ERROR;
   }
 
-  // No redirect from an action (see conventions). Deleting the cookie makes
-  // Next re-render the page in the same response, which finds no session and
-  // sends the user to /login; the message is for the moment before that.
+  // ห้าม redirect จากใน action (ดู conventions) การลบ cookie ทำให้ Next render
+  // หน้าเดิมซ้ำใน response เดียวกัน ซึ่งจะไม่เจอ session แล้วพาผู้ใช้ไป /login
+  // ข้อความนี้ไว้ใช้ในจังหวะก่อนหน้านั้น
   if (error.code === 'UNAUTHENTICATED') {
     await clearAccessToken();
     return UNAUTHENTICATED;
   }
 
-  // Another tab (or the API's own row) already removed it: the list the page
-  // shows is out of date, which is why the caller refreshes either way.
+  // แท็บอื่น (หรือแถวของ API เอง) ลบไปก่อนแล้ว รายการที่หน้าแสดงอยู่จึงเก่า ซึ่ง
+  // เป็นเหตุผลที่ผู้เรียก refresh ไม่ว่ากรณีไหน
   if (error.code === 'TRANSACTION_NOT_FOUND') {
     return TRANSACTION_NOT_FOUND;
   }
 
-  // Status and code only; ApiError carries no request data.
+  // เอาแค่ status กับ code เพราะ ApiError ไม่มีข้อมูลของ request ติดมา
   console.error(`${actionName}: API error ${error.status} ${error.code}`);
   return FORM_ERROR;
 }
 
-// The input failed the schema: a caller that skipped the delete button.
+// input ไม่ผ่าน schema แปลว่ามีคนเรียกโดยข้ามปุ่มลบไป
 export function toInvalidIdFailure(
   error: z.ZodError<TransactionIdInput>,
 ): DeleteTransactionActionResult {

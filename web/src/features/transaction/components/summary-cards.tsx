@@ -8,9 +8,8 @@ import { cn } from '@/lib/utils';
 import { formatAmount } from '../format';
 import type { TransactionSummary } from '../types';
 
-// The three totals above the form, computed by the API so they stay exact.
-// One card with three columns: side by side on wide screens, stacked on narrow
-// ones, like the sketch.
+// ยอดรวมสามก้อนเหนือฟอร์ม คำนวณโดย API ตัวเลขจึงแม่นยำ การ์ดใบเดียวมีสาม
+// คอลัมน์: อยู่ข้างกันบนจอกว้าง เรียงลงมาบนจอแคบ ตามสเก็ตช์
 export function SummaryCards({ summary }: { summary: TransactionSummary }) {
   const totals = [
     {

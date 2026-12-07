@@ -8,8 +8,8 @@ import {
   type DeleteTransactionActionResult,
 } from './transaction-action-result';
 
-// A Server Action is a public endpoint: anyone can call it without the delete
-// button, so the input is untrusted and validated again here.
+// Server Action คือ endpoint สาธารณะ ใครก็เรียกได้โดยไม่ผ่านปุ่มลบ input จึงไม่
+// ไว้ใจได้ และต้อง validate ซ้ำที่นี่
 export async function deleteTransactionAction(
   input: unknown,
 ): Promise<DeleteTransactionActionResult> {
@@ -19,8 +19,8 @@ export async function deleteTransactionAction(
     return toInvalidIdFailure(parsed.error);
   }
 
-  // Never throw from here: the client would get a generic error instead of a
-  // message it can show.
+  // ห้าม throw จากตรงนี้เด็ดขาด ไม่อย่างนั้นฝั่ง client จะได้ error กว้าง ๆ แทน
+  // ข้อความที่เอาไปแสดงได้
   try {
     await deleteTransaction(parsed.data.id);
   } catch (error) {

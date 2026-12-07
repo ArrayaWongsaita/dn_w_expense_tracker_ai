@@ -7,8 +7,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useChatStore } from '../store/chat.store';
 
-// Enter sends, Shift+Enter starts a line. While an approval is pending the field
-// is closed, because the API refuses a message until it is decided.
+// Enter คือส่ง Shift+Enter คือขึ้นบรรทัดใหม่ ระหว่างที่มีคำขออนุมัติค้างอยู่ช่อง
+// พิมพ์จะถูกปิด เพราะ API ปฏิเสธข้อความจนกว่าคำขอนั้นจะถูกตัดสิน
 export function ChatInput() {
   const send = useChatStore((state) => state.send);
   const status = useChatStore((state) => state.status);
@@ -16,8 +16,8 @@ export function ChatInput() {
   const approval = useChatStore((state) => state.approval);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  // A Thai word is typed through an IME, and some browsers report Enter while it
-  // is still composing; sending then would split the word.
+  // คำภาษาไทยพิมพ์ผ่าน IME และบางเบราว์เซอร์รายงาน Enter ตั้งแต่ยัง compose อยู่
+  // ถ้าส่งตอนนั้นคำจะถูกตัดขาด
   const composing = useRef(false);
 
   const awaitingApproval = approval !== null;
@@ -38,8 +38,8 @@ export function ChatInput() {
     try {
       const sent = await send(text);
 
-      // On false the store shows why in the panel's alert and the text stays,
-      // so the user can adjust it instead of retyping.
+      // ถ้าได้ false ทาง store จะบอกสาเหตุใน alert ของ panel และข้อความยังอยู่
+      // ผู้ใช้จึงแก้ได้แทนที่จะต้องพิมพ์ใหม่
       if (sent) {
         setText('');
       }
@@ -73,7 +73,7 @@ export function ChatInput() {
           composing.current = false;
         }}
         rows={2}
-        // The API's limit; stopping the typing is kinder than a rejected message.
+        // ขีดจำกัดของ API การหยุดพิมพ์ไว้แต่แรกใจดีกว่าปล่อยให้ข้อความถูกปฏิเสธ
         maxLength={2000}
         placeholder={awaitingApproval ? 'ตอบคำขอด้านบนก่อน' : 'พิมพ์ข้อความ…'}
         aria-label="ข้อความถึงผู้ช่วย"

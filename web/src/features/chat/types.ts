@@ -1,5 +1,5 @@
-// The Socket.IO contract of docs/superpowers/specs/2026-12-07-expense-chat-agent-design.md.
-// The web declares its own shapes instead of importing them from the API repo.
+// สัญญา Socket.IO ตาม docs/superpowers/specs/2026-12-07-expense-chat-agent-design.md
+// ฝั่ง web ประกาศ type ของตัวเองแทนที่จะ import จาก repo api
 
 import type { Transaction } from '@/features/transaction/types';
 
@@ -11,27 +11,27 @@ export interface ChatMessage {
   text: string;
 }
 
-// The three tools that need the user's approval.
+// สาม tool ที่ต้องให้ผู้ใช้อนุมัติ
 export type ChatWriteTool =
   'create_transaction' | 'update_transaction' | 'delete_transaction';
 
-// A write the agent wants to make. `current` is the row as it is now, for
-// update and delete; null when the API found no such row for this user (an id
-// of someone else, or a row that was already deleted).
+// การเขียนที่ agent อยากทำ `current` คือแถวในตอนนี้ ใช้กับ update และ delete
+// เป็น null เมื่อ API หาแถวนั้นของผู้ใช้ไม่เจอ (id ของคนอื่น หรือแถวที่ถูกลบไป
+// แล้ว)
 export interface ChatAction {
   tool: ChatWriteTool;
   args: Record<string, unknown>;
   current: Transaction | null;
 }
 
-// Approval actions arrive in the order the agent asked for them, and the
-// decisions of chat:decide follow that same order.
+// การอนุมัติมาถึงตามลำดับที่ agent ขอ และคำตัดสินของ chat:decide ก็เรียงตาม
+// ลำดับเดียวกันนั้น
 export interface ChatApproval {
   id: string;
   actions: ChatAction[];
 }
 
-// Sent whole after each round: the web replaces its copy instead of patching it.
+// ส่งมาทั้งก้อนหลังจบแต่ละรอบ ฝั่ง web จึงเอาสำเนาใหม่ทับไปเลย ไม่ต้อง patch
 export interface ChatState {
   messages: ChatMessage[];
   approval: ChatApproval | null;
@@ -45,8 +45,8 @@ export type ChatAckCode =
 
 export type ChatAck = { ok: true } | { ok: false; code: ChatAckCode };
 
-// Events the browser emits. The last parameter is the acknowledgement, which
-// socket.io-client strips from the call and hands back through emitWithAck().
+// event ที่เบราว์เซอร์ส่งออกไป พารามิเตอร์ตัวสุดท้ายคือ acknowledgement ซึ่ง
+// socket.io-client ตัดออกจากการเรียกแล้วคืนให้ผ่าน emitWithAck()
 export interface ChatClientEvents {
   'chat:sync': (ack: (result: ChatAck) => void) => void;
   'chat:send': (
@@ -60,7 +60,7 @@ export interface ChatClientEvents {
   'chat:reset': (ack: (result: ChatAck) => void) => void;
 }
 
-// Events the API sends to every tab of the user.
+// event ที่ API ส่งไปยังทุกแท็บของผู้ใช้
 export interface ChatServerEvents {
   'chat:state': (state: ChatState) => void;
   'chat:token': (payload: { delta: string }) => void;

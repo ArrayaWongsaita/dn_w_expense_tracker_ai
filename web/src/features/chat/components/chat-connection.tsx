@@ -4,9 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useTransition } from 'react';
 import { useChatStore } from '../store/chat.store';
 
-// Owns the socket's lifetime for the page: one mount, one connection. It draws
-// nothing, so the panel can open and close, and the page can re-render, without
-// dropping the connection.
+// เป็นเจ้าของอายุของ socket ในระดับหน้าเว็บ: mount ครั้งเดียว ได้การเชื่อมต่อ
+// ครั้งเดียว มันไม่วาดอะไรเลย panel จึงเปิดปิดได้ และหน้า re-render ได้ โดยที่
+// การเชื่อมต่อไม่หลุด
 export function ChatConnection() {
   const router = useRouter();
   const connect = useChatStore((state) => state.connect);
@@ -28,9 +28,9 @@ export function ChatConnection() {
 
     refreshedVersion.current = dataVersion;
 
-    // The agent wrote a row: re-render the Server Components so the list and the
-    // totals catch up. Inside a transition so the old list stays until the new
-    // one is ready, as the conventions ask for a refresh after a mutation.
+    // agent เขียนแถวหนึ่งแล้ว: render Server Component ใหม่ รายการกับยอดรวมจะได้
+    // ตามทัน ทำใน transition รายการเก่าจึงค้างอยู่จนกว่ารายการใหม่จะพร้อม ตามที่
+    // conventions กำหนดให้ refresh หลังการแก้ข้อมูล
     startTransition(() => router.refresh());
   }, [dataVersion, router, startTransition]);
 
