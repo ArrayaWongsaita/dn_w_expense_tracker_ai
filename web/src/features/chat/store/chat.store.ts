@@ -55,6 +55,9 @@ export interface ChatStoreState {
   error: string | null;
   // Bumped by transactions:changed, so the page knows to refresh its data.
   dataVersion: number;
+  // Bumped by every chat:state, so a card can tell a new picture from the one it
+  // answered. Its own approval id doesn't change when a decision is lost.
+  stateVersion: number;
 }
 
 interface ChatStoreActions {
@@ -62,7 +65,9 @@ interface ChatStoreActions {
   disconnect: () => void;
   // Resolves false when the API refused the message, so the caller keeps it.
   send: (text: string) => Promise<boolean>;
-  decide: (decisions: ChatDecision[]) => Promise<void>;
+  // Resolves false when the API refused the decision or never answered, so the
+  // card can offer its buttons again.
+  decide: (decisions: ChatDecision[]) => Promise<boolean>;
   reset: () => Promise<void>;
 }
 
@@ -78,6 +83,7 @@ const INITIAL_STATE: ChatStoreState = {
   streaming: '',
   error: null,
   dataVersion: 0,
+  stateVersion: 0,
 };
 
 // The socket is not state React renders, so it lives beside the store: a
@@ -264,12 +270,13 @@ export const useChatStore = create<ChatStore>()((set, get) => {
       next.on('chat:state', (state) => {
         // The API sends the whole picture after each round, so a half-streamed
         // answer is dropped here instead of being patched together.
-        set({
+        set((current) => ({
           messages: state.messages,
           approval: state.approval,
           busy: state.busy,
           streaming: '',
-        });
+          stateVersion: current.stateVersion + 1,
+        }));
       });
 
       next.on('chat:token', ({ delta }) => {
@@ -330,16 +337,16 @@ export const useChatStore = create<ChatStore>()((set, get) => {
 
       if (!current || get().status !== 'connected') {
         set({ error: CONNECTION_ERROR });
-        return;
+        return false;
       }
 
       if (!approval) {
         // Decided in another tab, or this card is out of date.
         set({ error: NO_PENDING_APPROVAL });
-        return;
+        return false;
       }
 
-      await acknowledge(
+      return acknowledge(
         current.emitWithAck('chat:decide', {
           approvalId: approval.id,
           decisions,

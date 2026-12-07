@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -23,9 +23,9 @@ const FIELD_ORDER = [
   'note',
 ] as const;
 
-type Field = (typeof FIELD_ORDER)[number];
+type ActionField = (typeof FIELD_ORDER)[number];
 
-const FIELD_LABEL: Record<Field, string> = {
+const FIELD_LABEL: Record<ActionField, string> = {
   transactionDate: 'วันที่',
   type: 'ประเภท',
   amount: 'จำนวนเงิน',
@@ -50,7 +50,7 @@ interface Row {
 // Values arrive as untrusted JSON from the model, so each one is narrowed before
 // it is shown. Nothing here prints an id: the card is for deciding, not for
 // reading the tool call.
-function display(field: Field, value: unknown): string {
+function display(field: ActionField, value: unknown): string {
   switch (field) {
     case 'type':
       if (value === 'INCOME') {
@@ -144,12 +144,35 @@ function ActionValues({ rows }: { rows: Row[] }) {
 // once, because chat:decide takes one list of decisions for the whole request.
 export function ApprovalCard({ approval }: { approval: ChatApproval }) {
   const decide = useChatStore((state) => state.decide);
+  const busy = useChatStore((state) => state.busy);
+  const stateVersion = useChatStore((state) => state.stateVersion);
+  // The wide screen keeps a panel mounted behind the sheet's copy, so the radio
+  // ids need a prefix per instance: a label click has to reach its own card, not
+  // the hidden one.
+  const instanceId = useId();
   const [decisions, setDecisions] = useState<(ChatDecision | null)[]>(() =>
     approval.actions.map(() => null),
   );
-  // Disabled after the first send: the API applies what it got and answers a
-  // second attempt with NO_PENDING_APPROVAL.
+  // Disabled after a send that the API accepted: it applies the decisions and
+  // would answer a second attempt with NO_PENDING_APPROVAL.
   const [sent, setSent] = useState(false);
+  // The chat:state this card answered. A newer one that still carries the
+  // request means the decision never landed.
+  const answeredAt = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!sent || busy) {
+      return;
+    }
+
+    if (answeredAt.current === stateVersion) {
+      return;
+    }
+
+    // A newer state still shows this request as pending: the answer was lost on
+    // the way (a dropped socket, a reconnect). Let the user give it again.
+    setSent(false);
+  }, [sent, busy, stateVersion]);
 
   const chosen = decisions.filter(
     (decision): decision is ChatDecision => decision !== null,
@@ -158,8 +181,16 @@ export function ApprovalCard({ approval }: { approval: ChatApproval }) {
   const single = approval.actions.length === 1;
 
   function submit(list: ChatDecision[]): void {
+    answeredAt.current = stateVersion;
     setSent(true);
-    void decide(list);
+
+    void decide(list).then((accepted) => {
+      // Refused (busy, decided elsewhere) or never acknowledged: the card must
+      // stay answerable rather than claim the answer was sent.
+      if (!accepted) {
+        setSent(false);
+      }
+    });
   }
 
   return (
@@ -173,6 +204,8 @@ export function ApprovalCard({ approval }: { approval: ChatApproval }) {
           ) : (
             <ActionValues rows={rows} />
           );
+          const approveId = `${instanceId}-${index}-approve`;
+          const rejectId = `${instanceId}-${index}-reject`;
 
           return (
             <li
@@ -207,22 +240,12 @@ export function ApprovalCard({ approval }: { approval: ChatApproval }) {
                     aria-label={TOOL_TITLE[action.tool]}
                   >
                     <Field orientation="horizontal">
-                      <RadioGroupItem
-                        value="approve"
-                        id={`${approval.id}-${index}-approve`}
-                      />
-                      <FieldLabel htmlFor={`${approval.id}-${index}-approve`}>
-                        อนุญาต
-                      </FieldLabel>
+                      <RadioGroupItem value="approve" id={approveId} />
+                      <FieldLabel htmlFor={approveId}>อนุญาต</FieldLabel>
                     </Field>
                     <Field orientation="horizontal">
-                      <RadioGroupItem
-                        value="reject"
-                        id={`${approval.id}-${index}-reject`}
-                      />
-                      <FieldLabel htmlFor={`${approval.id}-${index}-reject`}>
-                        ไม่อนุญาต
-                      </FieldLabel>
+                      <RadioGroupItem value="reject" id={rejectId} />
+                      <FieldLabel htmlFor={rejectId}>ไม่อนุญาต</FieldLabel>
                     </Field>
                   </RadioGroup>
                 </FieldSet>
