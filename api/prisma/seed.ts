@@ -34,7 +34,7 @@ async function main(): Promise<void> {
         select: { id: true },
       });
 
-      // Only the demo user's rows are replaced; other accounts stay as they are.
+      // แทนที่เฉพาะแถวของผู้ใช้ demo บัญชีอื่นยังคงเดิม
       await tx.transaction.deleteMany({ where: { userId: user.id } });
       await tx.transaction.createMany({
         data: transactions.map((transaction) => ({

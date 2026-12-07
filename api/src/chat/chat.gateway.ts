@@ -16,13 +16,12 @@ import type { ChatAck } from './chat.types.js';
 import { chatDecideSchema } from './dto/chat-decide.dto.js';
 import { chatSendSchema } from './dto/chat-send.dto.js';
 
-// The handshake puts the user here; every event reads it from the socket, never
-// from the payload.
+// handshake ใส่ผู้ใช้ไว้ที่นี่ ทุก event อ่านจาก socket เท่านั้น ไม่เคย
+// อ่านจาก payload
 type ChatSocket = Socket & { data: { userId: string } };
 
-// The global AccessTokenGuard would read an HTTP request from a socket and
-// throw on every event; the ticket checked in the handshake is the socket's
-// sign-in instead.
+// AccessTokenGuard แบบ global จะอ่าน HTTP request จาก socket แล้ว throw ทุก
+// event การตรวจ ticket ใน handshake จึงเป็นการลงชื่อเข้าใช้ของ socket แทน
 @Public()
 @WebSocketGateway()
 export class ChatGateway implements OnGatewayInit {
@@ -98,8 +97,8 @@ export class ChatGateway implements OnGatewayInit {
     return this.respond(() => this.chatService.reset(socket.data.userId));
   }
 
-  // The handshake is the only door: a valid, unexpired ticket for a user who
-  // still exists, from the web origin the adapter allows.
+  // handshake คือทางเข้าทางเดียว: ต้องมี ticket ที่ยังใช้ได้และไม่หมดอายุ
+  // ของผู้ใช้ที่ยังอยู่ และมาจาก web origin ที่ adapter อนุญาต
   private async authenticate(
     socket: Socket,
     next: (error?: Error) => void,
@@ -127,7 +126,7 @@ export class ChatGateway implements OnGatewayInit {
       socket.data.userId = user.id;
       void socket.join(userRoom(user.id));
 
-      // The session's end also ends the socket, even in a tab left open.
+      // จบ session ก็จบ socket ด้วย แม้จะเป็นแท็บที่เปิดค้างไว้
       const timer = setTimeout(() => socket.disconnect(true), expiresIn);
       socket.once('disconnect', () => clearTimeout(timer));
 
@@ -138,21 +137,20 @@ export class ChatGateway implements OnGatewayInit {
     }
   }
 
-  // A handler never throws: Nest's global HTTP filter does not run for
-  // gateways, and the adapter would only log the error without answering the
-  // client.
+  // handler ไม่ throw: global HTTP filter ของ Nest ไม่ทำงานกับ gateway
+  // และ adapter จะแค่ log error โดยไม่ตอบ client
   private async respond(action: () => Promise<ChatAck>): Promise<ChatAck> {
     try {
       return await action();
     } catch (error) {
       this.logFailure(error);
 
-      // Among the four codes, the one that tells the client to try again.
+      // ในบรรดา code ทั้งสี่ อันนี้บอก client ให้ลองใหม่
       return { ok: false, code: 'CHAT_BUSY' };
     }
   }
 
-  // Never a message or a ticket: only enough to find the bug.
+  // ไม่มีข้อความหรือ ticket เด็ดขาด แค่พอให้หา bug ได้
   private logFailure(error: unknown): void {
     const name = error instanceof Error ? error.name : typeof error;
     this.logger.error(`chat socket failed (${name})`);

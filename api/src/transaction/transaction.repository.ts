@@ -19,8 +19,8 @@ export class TransactionRepository {
     totalIncome: Prisma.Decimal;
     totalExpense: Prisma.Decimal;
   }> {
-    // One transaction, so the list and the totals describe the same snapshot.
-    // Read committed would take a new snapshot per statement.
+    // ใช้ transaction เดียว รายการและยอดรวมจึงมาจาก snapshot เดียวกัน
+    // read committed จะได้ snapshot ใหม่ทุก statement
     const [items, totals] = await this.prisma.$transaction(
       [
         this.prisma.transaction.findMany({
@@ -65,7 +65,7 @@ export class TransactionRepository {
   }
 
   findById(userId: string, id: string): Promise<Transaction | null> {
-    // Somebody else's row looks exactly like a missing one.
+    // แถวของคนอื่นดูเหมือนแถวที่ไม่มีอยู่ทุกประการ
     return this.prisma.transaction.findFirst({ where: { id, userId } });
   }
 
@@ -75,7 +75,7 @@ export class TransactionRepository {
   ): Promise<Transaction[]> {
     return this.prisma.transaction.findMany({
       where: this.searchWhere(userId, filter),
-      // Newest first, with the same tie-break as the list route.
+      // ใหม่สุดก่อน โดยตัดสินเสมอด้วยหลักเดียวกับ route รายการ
       orderBy: [
         { transactionDate: 'desc' },
         { createdAt: 'desc' },
@@ -132,7 +132,7 @@ export class TransactionRepository {
       data,
     });
 
-    // 0 means the row is missing or belongs to someone else.
+    // 0 หมายถึงไม่มีแถวนี้ หรือเป็นของคนอื่น
     return count;
   }
 
@@ -141,7 +141,7 @@ export class TransactionRepository {
       where: { id, userId },
     });
 
-    // Somebody else's row looks exactly like a missing one.
+    // แถวของคนอื่นดูเหมือนแถวที่ไม่มีอยู่ทุกประการ
     if (count === 0) {
       throw new TransactionNotFoundError();
     }
@@ -161,8 +161,8 @@ export class TransactionRepository {
       where.category = filter.category;
     }
 
-    // Both days are included: the column holds a date, so midnight at each end
-    // covers the whole day.
+    // รวมทั้งสองวัน: คอลัมน์เก็บเป็น date เที่ยงคืนของแต่ละปลายจึงคลุม
+    // ทั้งวัน
     if (filter.from || filter.to) {
       where.transactionDate = {
         ...(filter.from && { gte: filter.from }),

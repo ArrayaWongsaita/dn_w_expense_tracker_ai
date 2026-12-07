@@ -12,8 +12,7 @@ import type {
   UpdateTransactionData,
 } from './transaction.types.js';
 
-// How many rows a search returns when the caller doesn't say, and the most it
-// may ask for.
+// จำนวนแถวที่ search คืนเมื่อผู้เรียกไม่ระบุ และจำนวนมากที่สุดที่ขอได้
 const DEFAULT_SEARCH_LIMIT = 20;
 const MAX_SEARCH_LIMIT = 50;
 
@@ -38,7 +37,7 @@ export class TransactionService {
   create(userId: string, dto: CreateTransactionDto): Promise<Transaction> {
     return this.transactionRepository.create(userId, {
       type: dto.type,
-      // The form sends a number, and a fixed scale keeps its decimal digits.
+      // ฟอร์มส่งมาเป็น number และ scale คงที่ช่วยเก็บหลักทศนิยมไว้
       amount: new Prisma.Decimal(dto.amount.toFixed(2)),
       category: dto.category,
       note: dto.note,
@@ -85,8 +84,8 @@ export class TransactionService {
   }
 
   async findById(userId: string, id: string): Promise<Transaction | null> {
-    // The column is a Postgres uuid, so any other string would make Prisma
-    // throw; a malformed id is just a row that isn't there.
+    // คอลัมน์เป็น Postgres uuid สตริงอื่นจะทำให้ Prisma throw; id ที่รูปแบบ
+    // ผิดจึงเป็นเพียงแถวที่ไม่มีอยู่
     if (!transactionIdParamsSchema.safeParse({ id }).success) {
       return null;
     }
@@ -99,7 +98,7 @@ export class TransactionService {
     id: string,
     changes: Partial<CreateTransactionDto>,
   ): Promise<Transaction> {
-    // Same as findById: a malformed id can't match a row.
+    // เหมือน findById: id ที่รูปแบบผิดไม่มีทางตรงกับแถวใด
     if (!transactionIdParamsSchema.safeParse({ id }).success) {
       throw new TransactionNotFoundError();
     }
@@ -118,7 +117,7 @@ export class TransactionService {
       data.category = changes.category;
     }
 
-    // undefined leaves the note alone; null clears it.
+    // undefined ไม่แตะ note; null ล้างมัน
     if (changes.note !== undefined) {
       data.note = changes.note;
     }
@@ -131,7 +130,7 @@ export class TransactionService {
     const updated =
       count > 0 ? await this.transactionRepository.findById(userId, id) : null;
 
-    // Deleted between the write and the read, or never there.
+    // ถูกลบระหว่างเขียนกับอ่าน หรือไม่เคยมีอยู่
     if (!updated) {
       throw new TransactionNotFoundError();
     }
@@ -144,7 +143,7 @@ export class TransactionService {
   }
 }
 
-// A date column has no time; UTC midnight keeps the day the client sent.
+// คอลัมน์แบบ date ไม่มีเวลา เที่ยงคืน UTC ช่วยให้วันตรงกับที่ client ส่งมา
 function parseDay(day: string): Date {
   return new Date(`${day}T00:00:00.000Z`);
 }

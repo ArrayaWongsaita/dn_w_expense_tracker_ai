@@ -24,7 +24,7 @@ export interface TransactionList {
   summary: TransactionSummary;
 }
 
-// What the service writes; the repository adds id, userId and the timestamps.
+// สิ่งที่ service เขียน; repository เติม id, userId และ timestamp ให้
 export interface CreateTransactionData {
   type: TransactionType;
   amount: Prisma.Decimal;
@@ -33,7 +33,7 @@ export interface CreateTransactionData {
   transactionDate: Date;
 }
 
-// A partial write: a missing field is left as it is, and note: null clears it.
+// เขียนบางฟิลด์: ฟิลด์ที่ไม่มีจะคงเดิม และ note: null จะล้างค่า
 export interface UpdateTransactionData {
   type?: TransactionType;
   amount?: Prisma.Decimal;
@@ -42,7 +42,7 @@ export interface UpdateTransactionData {
   transactionDate?: Date;
 }
 
-// The client sends calendar days; from and to are both included.
+// client ส่งวันตามปฏิทิน; from และ to รวมวันนั้นด้วย
 export interface TransactionSearchFilter {
   from?: string;
   to?: string;
@@ -51,7 +51,7 @@ export interface TransactionSearchFilter {
   limit?: number;
 }
 
-// The same search as the repository needs it: days become instants.
+// search แบบเดียวกับที่ repository ต้องการ: วันกลายเป็นจุดเวลา
 export interface TransactionSearch {
   from?: Date;
   to?: Date;
@@ -60,7 +60,8 @@ export interface TransactionSearch {
   limit: number;
 }
 
-// Totals per type and category, still in Decimal so the service rounds once.
+// ยอดรวมแยกตาม type และ category ยังเป็น Decimal เพื่อให้ service
+// ปัดเศษครั้งเดียว
 export interface TransactionGroupTotals {
   type: TransactionType;
   category: string;
@@ -73,7 +74,7 @@ export interface TransactionTotals {
   byCategory: TransactionGroupTotals[];
 }
 
-// The report the chat tools read: plain numbers, ready for JSON.
+// รายงานที่ chat tool อ่าน: ตัวเลขธรรมดา พร้อมเป็น JSON
 export interface TransactionReport {
   totalIncome: number;
   totalExpense: number;

@@ -12,7 +12,8 @@ export const validationExceptionFactory: ExceptionFactory = (issues) =>
     code: 'VALIDATION_ERROR',
     message: 'Validation failed',
     details: issues.map((issue) => ({
-      // A path segment is either a plain key or an object holding one.
+      // segment ของ path เป็นได้ทั้ง key ธรรมดา หรือ object ที่เก็บ key
+      // ไว้ข้างใน
       field: (issue.path ?? [])
         .map((segment) =>
           String(typeof segment === 'object' ? segment.key : segment),

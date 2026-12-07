@@ -6,20 +6,19 @@ import { toTransactionDto } from '../transaction/dto/transaction.dto.js';
 import { TransactionNotFoundError } from '../transaction/transaction.errors.js';
 import { TransactionService } from '../transaction/transaction.service.js';
 
-// Who the run is for. Reaches a tool only through runtime.context, never
-// through an argument the model writes.
+// run นี้ทำเพื่อใคร ไปถึง tool ทาง runtime.context เท่านั้น ไม่เคยผ่าน
+// argument ที่ model เขียนเอง
 export const chatContextSchema = z.object({ userId: z.string() });
 
 export type ChatContext = z.infer<typeof chatContextSchema>;
 
 /**
- * The agent's tools for one service.
+ * tools ของ agent สำหรับ service หนึ่งตัว
  *
- * The schemas here become the JSON Schema the model sees, so they hold plain
- * zod types only: no transforms and no refinements. The rules the REST API
- * enforces are applied inside each tool with the same schemas the routes use,
- * and a failure comes back as text so the agent can explain it instead of
- * losing the turn.
+ * schema ที่นี่กลายเป็น JSON Schema ที่ model เห็น จึงใส่ได้แค่ zod type
+ * ธรรมดา: ห้ามมี transform และ refinement กฎที่ REST API บังคับใช้จะถูกใช้
+ * ในแต่ละ tool ด้วย schema เดียวกับที่ route ใช้ และเมื่อล้มเหลวจะคืนเป็น
+ * ข้อความ เพื่อให้ agent อธิบายได้แทนที่จะเสีย turn ไป
  */
 export function createChatTools(transactionService: TransactionService) {
   const listTransactions = tool(
@@ -32,8 +31,8 @@ export function createChatTools(transactionService: TransactionService) {
         ...(input.limit && { limit: input.limit }),
       });
 
-      // Empty arrays must go out as text: LangChain reads [] as content blocks
-      // and some gateways then reject the tool message.
+      // array ว่างต้องออกไปเป็นข้อความ: LangChain อ่าน [] เป็น content block
+      // แล้วบาง gateway ก็ปฏิเสธ tool message
       return JSON.stringify(rows.map(toTransactionDto));
     },
     {
@@ -95,7 +94,7 @@ export function createChatTools(transactionService: TransactionService) {
 
   const createTransaction = tool(
     async (input, runtime: ToolRuntime<unknown, ChatContext>) => {
-      // The same rules as POST /transactions.
+      // กฎเดียวกับ POST /transactions
       const parsed = createTransactionSchema.safeParse(input);
 
       if (!parsed.success) {
@@ -136,7 +135,7 @@ export function createChatTools(transactionService: TransactionService) {
         return 'ไม่พบรายการนี้';
       }
 
-      // Any field the user asked to change, under the create rules.
+      // ทุกช่องที่ผู้ใช้ขอเปลี่ยน ภายใต้กฎเดียวกับการสร้าง
       const parsed = createTransactionSchema.partial().safeParse(changes);
 
       if (!parsed.success) {

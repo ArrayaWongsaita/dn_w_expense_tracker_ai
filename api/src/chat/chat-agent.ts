@@ -12,26 +12,26 @@ import {
 import type { AppConfigService } from '../config/app-config.service.js';
 import { chatContextSchema, type createChatTools } from './chat.tools.js';
 
-// A turn stops here instead of looping for ever on a confused model.
+// turn หยุดที่นี่ แทนที่จะวนไม่จบเมื่อ model สับสน
 const MAX_MODEL_CALLS = 8;
 
-// Tokens come from the model node only; "updates" rides along so the run's
-// steps arrive in order, and the loop ignores it.
+// token มาจาก model node เท่านั้น ส่วน "updates" ติดมาด้วยเพื่อให้ขั้นตอน
+// ของ run มาเรียงตามลำดับ และ loop จะข้ามมันไป
 const STREAM_MODES: StreamMode[] = ['messages', 'updates'];
 
 export interface ChatAgentOptions {
   config: AppConfigService;
   tools: ReturnType<typeof createChatTools>;
   checkpointer: PostgresSaver;
-  // The browser's local day, put in the prompt because the model has no clock.
+  // วันตามเวลาท้องถิ่นของเบราว์เซอร์ ใส่ใน prompt เพราะ model ไม่มีนาฬิกา
   today: string;
 }
 
 export type TokenHandler = (delta: string) => void;
 
-// One agent for one turn. The date belongs in the system prompt, so the graph
-// is rebuilt per turn; only the tools and the checkpointer are shared.
-// thread_id is the user id, set by the caller.
+// หนึ่ง agent ต่อหนึ่ง turn วันที่ต้องอยู่ใน system prompt จึงสร้าง graph ใหม่
+// ทุก turn มีเพียง tools และ checkpointer ที่ใช้ร่วมกัน
+// thread_id คือ id ของผู้ใช้ ซึ่งผู้เรียกเป็นคนตั้ง
 export class ChatAgentRunner {
   private readonly agent;
 
@@ -95,7 +95,7 @@ export class ChatAgentRunner {
     }
   }
 
-  // Applies decisions in the order the actions were shown.
+  // ใช้ decision ตามลำดับที่ action ถูกแสดง
   async resume(
     userId: string,
     decisions: Decision[],
@@ -119,8 +119,8 @@ export class ChatAgentRunner {
     }
   }
 
-  // The checkpoint is the only source of truth for history and for the
-  // approval that may be waiting.
+  // checkpoint เป็นแหล่งความจริงเดียวสำหรับประวัติ และสำหรับ approval
+  // ที่อาจกำลังรออยู่
   getState(userId: string): Promise<StateSnapshot> {
     return this.agent.graph.getState({
       configurable: { thread_id: userId },
@@ -136,8 +136,8 @@ export class ChatAgentRunner {
   }
 }
 
-// The approval card is the confirmation step: a model that asks in text first
-// ends the turn without a pending action, and the user never sees a card.
+// การ์ดอนุมัติคือขั้นยืนยัน: ถ้า model ถามเป็นข้อความก่อน turn จะจบโดยไม่มี
+// action ค้างอยู่ และผู้ใช้จะไม่เห็นการ์ดเลย
 function systemPrompt(today: string): string {
   return `คุณเป็นผู้ช่วยจดรายรับรายจ่ายของแอป Expense Tracker
 ตอบเป็นภาษาไทย สั้น กระชับ เป็นข้อความธรรมดา ไม่ใช้ markdown

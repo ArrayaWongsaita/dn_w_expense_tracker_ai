@@ -19,21 +19,21 @@ import type {
 import type { ChatDecideDto } from './dto/chat-decide.dto.js';
 import type { ChatSendDto } from './dto/chat-send.dto.js';
 
-// The message a rejection puts in front of the model, so it does not try the
-// same call again in the same turn.
+// ข้อความที่การปฏิเสธส่งให้ model เห็น เพื่อไม่ให้มันลองเรียกเดิมซ้ำใน
+// turn เดียวกัน
 const REJECTED_MESSAGE = 'ผู้ใช้ไม่อนุญาต อย่าเรียกซ้ำจนกว่าผู้ใช้จะขอใหม่';
 
-// What one user is doing right now. The value is set before the first await of
-// send, decide and reset, so two requests can never both start a run.
+// สิ่งที่ผู้ใช้หนึ่งคนกำลังทำอยู่ ตั้งค่าไว้ก่อน await ตัวแรกของ send, decide
+// และ reset สอง request จึงเริ่ม run พร้อมกันไม่ได้
 interface ChatRun {
   kind: 'send' | 'decide' | 'reset';
-  // Set when kind is decide: a second tab deciding the same approval loses
-  // with NO_PENDING_APPROVAL instead of CHAT_BUSY.
+  // ตั้งเมื่อ kind เป็น decide: แท็บที่สองที่ตัดสิน approval เดียวกันจะแพ้
+  // ด้วย NO_PENDING_APPROVAL แทนที่จะเป็น CHAT_BUSY
   approvalId?: string;
 }
 
 interface PendingApproval {
-  // The interrupt id, or the task id when the graph left it out.
+  // id ของ interrupt หรือ id ของ task เมื่อ graph ไม่ได้ใส่มา
   id: string;
   actionRequests: { name: string; args: Record<string, unknown> }[];
 }
@@ -45,7 +45,7 @@ interface ReadState {
   busy: boolean;
 }
 
-// What the gateway forwards to the user's room.
+// สิ่งที่ gateway ส่งต่อไปยัง room ของผู้ใช้
 export interface ChatEvents {
   state: [userId: string, state: ChatState];
   token: [userId: string, delta: string];
@@ -55,15 +55,13 @@ export interface ChatEvents {
 
 @Injectable()
 export class ChatService {
-  // The socket layer listens here; the service itself knows nothing of
-  // Socket.IO.
+  // ชั้น socket มาฟังที่นี่ ส่วน service เองไม่รู้จัก Socket.IO เลย
   readonly events = new EventEmitter<ChatEvents>();
 
   private readonly logger = new Logger(ChatService.name);
   private readonly running = new Map<string, ChatRun>();
   private readonly tools: ReturnType<typeof createChatTools>;
-  // Reads checkpoints only, so one instance is enough and its prompt is never
-  // used.
+  // อ่าน checkpoint เท่านั้น instance เดียวจึงพอ และ prompt ของมันไม่ถูกใช้
   private readerAgent: ChatAgentRunner | null = null;
 
   constructor(
@@ -79,8 +77,8 @@ export class ChatService {
       return { ok: false, code: 'CHAT_BUSY' };
     }
 
-    // Synchronous, before the first await: the lock is what makes one run per
-    // user true, and what makes a second tab lose at once.
+    // ทำแบบ synchronous ก่อน await ตัวแรก: lock คือสิ่งที่ทำให้หนึ่ง run
+    // ต่อผู้ใช้เป็นจริง และทำให้แท็บที่สองแพ้ทันที
     this.running.set(userId, { kind: 'send' });
 
     let current: ReadState;
@@ -97,8 +95,8 @@ export class ChatService {
       return { ok: false, code: 'APPROVAL_PENDING' };
     }
 
-    // The checkpoint only has the new message once the stream starts, so show
-    // it now and let the final state replace it.
+    // checkpoint มีข้อความใหม่ก็ต่อเมื่อ stream เริ่มแล้ว จึงแสดงตอนนี้ก่อน
+    // แล้วให้ state สุดท้ายมาแทนที่
     this.events.emit('state', userId, {
       messages: [
         ...current.messages,
@@ -119,7 +117,7 @@ export class ChatService {
     const running = this.running.get(userId);
 
     if (running) {
-      // Another tab is already applying this same approval.
+      // แท็บอื่นกำลังดำเนินการ approval เดียวกันนี้อยู่แล้ว
       if (
         running.kind === 'decide' &&
         running.approvalId === input.approvalId
@@ -144,8 +142,8 @@ export class ChatService {
       return this.unavailable(error);
     }
 
-    // The checkpoint is the only source of truth: an old approval id, or a
-    // decision that arrived twice, finds nothing pending.
+    // checkpoint เป็นแหล่งความจริงเดียว: approval id เก่า หรือ decision
+    // ที่มาสองครั้ง จะไม่พบอะไรค้างอยู่
     if (!current.approval || current.approval.id !== input.approvalId) {
       this.running.delete(userId);
       return { ok: false, code: 'NO_PENDING_APPROVAL' };
@@ -156,8 +154,8 @@ export class ChatService {
       return { ok: false, code: 'INVALID_INPUT' };
     }
 
-    // The decision is being applied now; the card goes away until the result
-    // comes back (or the same card, if the run failed before the resume).
+    // กำลังใช้ decision อยู่ การ์ดจึงหายไปจนกว่าผลจะกลับมา (หรือการ์ดเดิม
+    // ถ้า run ล้มเหลวก่อนจะ resume)
     this.events.emit('state', userId, {
       messages: current.messages,
       approval: null,
@@ -240,15 +238,14 @@ export class ChatService {
     } finally {
       await this.finishRun(userId);
 
-      // A write may have happened even when the turn ended badly; the list is
-      // refreshed either way.
+      // การเขียนอาจเกิดขึ้นแล้วแม้ turn จะจบไม่ดี ยังไงก็ต้องรีเฟรชรายการ
       if (approved) {
         this.events.emit('changed', userId);
       }
     }
   }
 
-  // Releases the lock first, so the state that follows says busy: false.
+  // ปล่อย lock ก่อน เพื่อให้ state ที่ตามมาบอกว่า busy: false
   private async finishRun(userId: string): Promise<void> {
     this.running.delete(userId);
 
@@ -327,15 +324,15 @@ export class ChatService {
     return this.readerAgent;
   }
 
-  // A read that failed is not the client's fault; the only honest answer among
-  // the four codes is "not now".
+  // การอ่านที่ล้มเหลวไม่ใช่ความผิดของ client คำตอบเดียวที่ตรงไปตรงมาใน
+  // บรรดา code ทั้งสี่คือ "ยังไม่ใช่ตอนนี้"
   private unavailable(error: unknown): ChatAck {
     this.logFailure(error);
 
     return { ok: false, code: 'CHAT_BUSY' };
   }
 
-  // Never the message text or the ticket: only enough to find the bug.
+  // ไม่มีข้อความหรือ ticket เด็ดขาด แค่พอให้หา bug ได้
   private logFailure(error: unknown): void {
     const name = error instanceof Error ? error.name : typeof error;
     this.logger.error(`chat turn failed (${name})`);
@@ -350,8 +347,8 @@ function toDecisions(decisions: ChatDecideDto['decisions']): Decision[] {
   );
 }
 
-// The history the user sees: what they said and what the agent said, without
-// tool calls, tool results or empty messages.
+// ประวัติที่ผู้ใช้เห็น: สิ่งที่ผู้ใช้พูดและสิ่งที่ agent พูด โดยไม่มี tool call
+// tool result หรือข้อความว่าง
 function toChatMessages(messages: BaseMessage[] | undefined): ChatMessage[] {
   if (!messages) {
     return [];
@@ -381,7 +378,7 @@ function toChatMessages(messages: BaseMessage[] | undefined): ChatMessage[] {
   return result;
 }
 
-// The HITL middleware leaves one interrupt whose value is the HITLRequest.
+// middleware HITL ทิ้ง interrupt ไว้หนึ่งตัว ซึ่ง value ของมันคือ HITLRequest
 function findPendingApproval(
   tasks: { id: string; interrupts: { id?: string; value?: unknown }[] }[],
 ): PendingApproval | null {

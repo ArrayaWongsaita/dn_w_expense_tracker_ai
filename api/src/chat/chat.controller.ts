@@ -13,15 +13,14 @@ import { ChatTicketService } from './chat-ticket.service.js';
 export class ChatController {
   constructor(private readonly chatTicketService: ChatTicketService) {}
 
-  // The browser can't put its access token on a socket handshake from another
-  // origin, so the web app trades it for a 60-second ticket that the socket
-  // sends instead.
+  // เบราว์เซอร์ใส่ access token ใน socket handshake จาก origin อื่นไม่ได้
+  // web app จึงแลกเป็น ticket อายุ 60 วินาที แล้วให้ socket ส่ง ticket แทน
   @Post('ticket')
   @HttpCode(HttpStatus.OK)
-  // Personal data: neither the browser nor a proxy may keep a copy.
+  // ข้อมูลส่วนบุคคล: ทั้งเบราว์เซอร์และ proxy ห้ามเก็บสำเนาไว้
   @Header('Cache-Control', 'no-store')
   async ticket(
-    // AccessTokenGuard put both the user and the token's expiry here.
+    // AccessTokenGuard ใส่ทั้งผู้ใช้และเวลาหมดอายุของ token ไว้ที่นี่
     @Req() request: AuthenticatedRequest,
   ): Promise<{ data: { ticket: string } }> {
     const ticket = await this.chatTicketService.issue(

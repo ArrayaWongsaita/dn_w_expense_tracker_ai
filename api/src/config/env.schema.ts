@@ -6,15 +6,14 @@ export const envSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   JWT_SECRET: z.string().min(32),
   JWT_EXPIRES_IN_SECONDS: z.coerce.number().int().positive(),
-  // The chat agent's model, on the same OpenAI-compatible endpoint the course
-  // uses.
+  // model ของ chat agent บน endpoint แบบ OpenAI-compatible เดียวกับที่
+  // คอร์สนี้ใช้
   API_KEY: z.string().min(1),
   BASE_URL: z.url(),
   LLM_MODEL: z.string().min(1),
-  // Checkpoints get their own database, so the agent's tables stay out of the
-  // Prisma schema.
+  // checkpoint มีฐานข้อมูลของตัวเอง ตารางของ agent จึงไม่อยู่ใน Prisma schema
   LANGGRAPH_DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  // The only origin the chat socket accepts.
+  // origin เดียวที่ chat socket ยอมรับ
   WEB_ORIGIN: z.url(),
 });
 

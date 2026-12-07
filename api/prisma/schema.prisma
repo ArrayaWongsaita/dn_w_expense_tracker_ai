@@ -1,7 +1,7 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// ไฟล์ Prisma schema ของคุณ
+// อ่านเพิ่มเติมได้ในเอกสาร: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// สร้างฐานข้อมูล Postgres แบบ hosted ฟรีได้ในไม่กี่วินาที: `npx create-db`
 
 generator client {
   provider = "prisma-client"

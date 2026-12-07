@@ -1,5 +1,5 @@
 export interface AccessTokenPayload {
   userId: string;
-  // Epoch seconds from the token's `exp`. A session ends when it passes.
+  // epoch seconds จาก `exp` ของ token; session จบลงเมื่อค่านี้ผ่านไป
   expiresAt: number;
 }

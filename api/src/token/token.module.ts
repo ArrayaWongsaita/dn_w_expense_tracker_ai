@@ -15,8 +15,8 @@ import { TokenService } from './token.service.js';
           algorithm: 'HS256',
           expiresIn: config.jwt.expiresInSeconds,
         },
-        // Accept only the algorithm we sign with, so a token can't pick a
-        // weaker one (e.g. "none") through its own header.
+        // ยอมรับเฉพาะ algorithm ที่เราใช้เซ็น token จึงเลือกอันที่อ่อนกว่า
+        // (เช่น "none") ผ่าน header ของตัวเองไม่ได้
         verifyOptions: { algorithms: ['HS256'] },
       }),
     }),

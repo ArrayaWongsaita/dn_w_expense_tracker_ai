@@ -5,7 +5,7 @@ export const chatDecideSchema = z.object(
     approvalId: z
       .string('Approval id is required and must be a string')
       .min(1, 'Approval id must be at least 1 character'),
-    // One decision per action, in the order the actions were shown.
+    // หนึ่ง decision ต่อหนึ่ง action ตามลำดับที่ action ถูกแสดง
     decisions: z
       .array(
         z.enum(

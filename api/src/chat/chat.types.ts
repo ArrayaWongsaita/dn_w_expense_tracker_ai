@@ -1,7 +1,7 @@
 import type { TransactionDto } from '../transaction/dto/transaction.dto.js';
 
-// What a chat ticket carries: which user asked for it, and when the session it
-// was issued from ends. The socket closes at that instant.
+// สิ่งที่ chat ticket บรรจุ: ผู้ใช้คนไหนขอ และ session ที่ออก ticket จบเมื่อไร
+// socket จะปิดในวินาทีนั้น
 export interface ChatTicketClaims {
   userId: string;
   sessionExpiresAt: number;
@@ -15,20 +15,20 @@ export interface ChatMessage {
   text: string;
 }
 
-// The three tools that need approval; the rest only read.
+// สาม tool ที่ต้องอนุมัติ ส่วนที่เหลือแค่อ่าน
 export type ChatToolName =
   'create_transaction' | 'update_transaction' | 'delete_transaction';
 
 export interface ChatApprovalAction {
   tool: ChatToolName;
   args: Record<string, unknown>;
-  // The row as it is now, for update and delete; null when it isn't there or
-  // the action creates a new one.
+  // แถวข้อมูล ณ ตอนนี้ สำหรับ update และ delete; null เมื่อไม่พบ หรือ
+  // action นี้สร้างแถวใหม่
   current: TransactionDto | null;
 }
 
 export interface ChatApproval {
-  // The interrupt id from the checkpoint: the only thing a decision names.
+  // id ของ interrupt จาก checkpoint เป็นสิ่งเดียวที่ decision อ้างถึง
   id: string;
   actions: ChatApprovalAction[];
 }

@@ -40,8 +40,8 @@ export class AuthService implements OnModuleInit {
   ): Promise<User> {
     const found = await this.userService.findCredentialsByEmail(email);
 
-    // Verify even when no user is found, so the response time doesn't reveal
-    // which emails are registered.
+    // ตรวจรหัสผ่านแม้ไม่พบผู้ใช้ เวลาตอบสนองจึงไม่เผยว่าอีเมลใด
+    // ลงทะเบียนไว้แล้ว
     const valid = await this.hashService.verify(
       found?.passwordHash ?? this.dummyHash,
       password,

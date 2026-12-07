@@ -10,8 +10,8 @@ export class TokenService {
     return this.jwtService.signAsync({ sub: userId });
   }
 
-  // Returns null for any token that isn't valid: malformed, wrong signature or
-  // algorithm, expired. The caller decides what that means.
+  // คืน null สำหรับ token ที่ไม่ถูกต้อง: รูปแบบเสีย signature หรือ algorithm
+  // ผิด หรือหมดอายุ ผู้เรียกเป็นคนตัดสินว่าหมายถึงอะไร
   async verifyAccessToken(token: string): Promise<AccessTokenPayload | null> {
     let claims: { sub?: unknown; exp?: unknown };
 
@@ -21,15 +21,15 @@ export class TokenService {
         exp?: unknown;
       }>(token);
     } catch (error) {
-      // TokenExpiredError and NotBeforeError extend JsonWebTokenError. Anything
-      // else is a bug or misconfiguration, not a bad token.
+      // TokenExpiredError และ NotBeforeError สืบทอดจาก JsonWebTokenError
+      // กรณีอื่นเป็น bug หรือตั้งค่าผิด ไม่ใช่ token เสีย
       if (error instanceof JsonWebTokenError) {
         return null;
       }
       throw error;
     }
 
-    // Every token we sign has both claims; one without them isn't ours.
+    // ทุก token ที่เราเซ็นมีทั้งสอง claim ตัวที่ไม่มีจึงไม่ใช่ของเรา
     if (typeof claims.sub !== 'string' || typeof claims.exp !== 'number') {
       return null;
     }

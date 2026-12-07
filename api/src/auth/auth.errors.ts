@@ -8,9 +8,9 @@ export class InvalidCredentialsError extends DomainError {
   }
 }
 
-// One code for every way authentication can fail (no token, bad or expired
-// token, user gone): the client does the same thing in each case. The message
-// differs only to help debugging.
+// ใช้ code เดียวสำหรับทุกกรณีที่ authentication ล้มเหลว (ไม่มี token, token
+// ผิดหรือหมดอายุ, ผู้ใช้หายไป) เพราะ client ทำอย่างเดียวกันทุกกรณี ข้อความ
+// ต่างกันเพียงเพื่อช่วย debug
 export class UnauthenticatedError extends DomainError {
   readonly code = 'UNAUTHENTICATED';
 }

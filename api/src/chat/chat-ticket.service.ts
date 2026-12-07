@@ -4,23 +4,22 @@ import { JsonWebTokenError, JwtService } from '@nestjs/jwt';
 import { AppConfigService } from '../config/app-config.service.js';
 import type { ChatTicketClaims } from './chat.types.js';
 
-// Long enough for the handshake that follows, short enough that a ticket
-// leaked from a log or a proxy is useless. The web asks for a new one on every
-// reconnect.
+// ยาวพอสำหรับ handshake ที่ตามมา สั้นพอให้ ticket ที่หลุดจาก log หรือ proxy
+// ไร้ประโยชน์ เว็บขอ ticket ใหม่ทุกครั้งที่เชื่อมต่อใหม่
 const TICKET_TTL_SECONDS = 60;
 
 @Injectable()
 export class ChatTicketService {
-  // No module registration: the signing key changes with every call, and this
-  // service must not be able to sign or verify access tokens.
+  // ไม่ได้ลงทะเบียนเป็น module: signing key เปลี่ยนทุกครั้งที่เรียก และ
+  // service นี้ต้องเซ็นหรือตรวจ access token ไม่ได้
   private readonly jwtService = new JwtService({
     verifyOptions: { algorithms: ['HS256'] },
   });
   private readonly secret: Buffer;
 
   constructor(config: AppConfigService) {
-    // A key of its own, derived from JWT_SECRET, so a ticket can't stand in for
-    // an access token and an access token can't stand in for a ticket.
+    // ใช้ key ของตัวเองที่ derive มาจาก JWT_SECRET ticket จึงใช้แทน
+    // access token ไม่ได้ และ access token ก็ใช้แทน ticket ไม่ได้
     this.secret = createHmac('sha256', config.jwt.secret)
       .update('chat-socket')
       .digest();
@@ -29,7 +28,7 @@ export class ChatTicketService {
   async issue(userId: string, sessionExpiresAt: number): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
 
-    // A ticket never outlives the session it was issued from.
+    // ticket ไม่มีวันอยู่นานกว่า session ที่ออกให้
     const expiresAt = Math.min(now + TICKET_TTL_SECONDS, sessionExpiresAt);
 
     return this.jwtService.signAsync(
@@ -47,8 +46,8 @@ export class ChatTicketService {
         ses?: unknown;
       }>(ticket, { secret: this.secret });
     } catch (error) {
-      // Wrong key, wrong algorithm, expired or malformed: all the same to the
-      // caller. Anything else is a bug, not a bad ticket.
+      // key ผิด algorithm ผิด หมดอายุ หรือรูปแบบเสีย: ผู้เรียกถือว่าเหมือนกัน
+      // หมด กรณีอื่นเป็น bug ไม่ใช่ ticket เสีย
       if (error instanceof JsonWebTokenError) {
         return null;
       }

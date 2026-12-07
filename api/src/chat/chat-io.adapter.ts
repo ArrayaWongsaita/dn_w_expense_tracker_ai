@@ -2,9 +2,9 @@ import type { INestApplicationContext } from '@nestjs/common';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import type { Server, ServerOptions } from 'socket.io';
 
-// Accepts the web app's origin and nothing else. The CORS setting alone only
-// keeps browsers from reading a reply; allowRequest refuses the handshake
-// itself, which is what stops a script that ignores CORS.
+// รับเฉพาะ origin ของ web app เท่านั้น การตั้ง CORS อย่างเดียวแค่กันเบราว์เซอร์
+// อ่านคำตอบ แต่ allowRequest ปฏิเสธ handshake เอง ซึ่งเป็นสิ่งที่หยุด script
+// ที่ไม่สนใจ CORS
 export class ChatIoAdapter extends IoAdapter {
   constructor(
     app: INestApplicationContext,
@@ -17,8 +17,8 @@ export class ChatIoAdapter extends IoAdapter {
     port: number | undefined,
     options?: ServerOptions,
   ): Server {
-    // The spread turns required options into optional ones in the type; the
-    // object is a ServerOptions all the same.
+    // การ spread ทำให้ options ที่ required กลายเป็น optional ใน type
+    // แต่ object นี้ก็ยังเป็น ServerOptions เหมือนเดิม
     return super.createIOServer(port, {
       ...options,
       cors: { origin: this.origin },

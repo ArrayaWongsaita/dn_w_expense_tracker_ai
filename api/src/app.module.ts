@@ -23,11 +23,11 @@ import { ChatModule } from './chat/chat.module.js';
   ],
   controllers: [],
   providers: [
-    // Global guards, all declared here so their order is explicit: Nest runs
-    // them in the order listed.
+    // Global guard ทั้งหมดประกาศไว้ที่นี่ เพื่อให้ลำดับชัดเจน: Nest รัน
+    // ตามลำดับที่เขียนไว้
     //
-    // Every route requires sign-in unless marked @Public(). Needs TokenModule
-    // and UserModule, imported above.
+    // ทุก route ต้องลงชื่อเข้าใช้ ยกเว้นที่ทำเครื่องหมาย @Public() ต้องใช้
+    // TokenModule และ UserModule ที่ import ไว้ด้านบน
     { provide: APP_GUARD, useClass: AccessTokenGuard },
   ],
 })

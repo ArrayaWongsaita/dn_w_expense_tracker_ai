@@ -6,8 +6,8 @@ import {
 import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
 import { AppConfigService } from '../config/app-config.service.js';
 
-// The agent's memory, in its own database so its tables never mix with the
-// Prisma ones. One saver is shared by every agent; thread_id is the user id.
+// ความจำของ agent อยู่ในฐานข้อมูลของตัวเอง ตารางจึงไม่ปนกับตาราง Prisma
+// ใช้ saver ตัวเดียวร่วมกันทุก agent โดย thread_id คือ id ของผู้ใช้
 @Injectable()
 export class ChatCheckpointer implements OnModuleInit, OnModuleDestroy {
   readonly saver: PostgresSaver;
@@ -16,7 +16,7 @@ export class ChatCheckpointer implements OnModuleInit, OnModuleDestroy {
     this.saver = PostgresSaver.fromConnString(config.langgraph.url);
   }
 
-  // Creates the checkpoint tables on first start; safe to run every time.
+  // สร้างตาราง checkpoint ในการเริ่มครั้งแรก เรียกทุกครั้งได้อย่างปลอดภัย
   async onModuleInit(): Promise<void> {
     await this.saver.setup();
   }
