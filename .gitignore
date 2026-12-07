@@ -32,6 +32,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# The template is documentation: it holds no secret and must stay tracked.
+!.env.example
 
 # vercel
 .vercel

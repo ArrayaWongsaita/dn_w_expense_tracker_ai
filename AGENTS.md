@@ -36,3 +36,7 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## Project conventions
+
+Read [docs/conventions.md](docs/conventions.md) before writing code. It covers folder structure, naming, the BFF flow for calling the API, error handling, forms and shadcn/ui rules. Update it in the same change when a convention changes.
