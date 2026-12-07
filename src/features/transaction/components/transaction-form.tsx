@@ -114,11 +114,13 @@ export function TransactionForm() {
                     onValueChange={field.onChange}
                     className="flex flex-wrap gap-4"
                   >
-                    <Field orientation="horizontal">
+                    {/* w-auto: Field is w-full by default, which would put
+                        each option on its own line. */}
+                    <Field orientation="horizontal" className="w-auto">
                       <RadioGroupItem value="EXPENSE" id="type-expense" />
                       <FieldLabel htmlFor="type-expense">รายจ่าย</FieldLabel>
                     </Field>
-                    <Field orientation="horizontal">
+                    <Field orientation="horizontal" className="w-auto">
                       <RadioGroupItem value="INCOME" id="type-income" />
                       <FieldLabel htmlFor="type-income">รายรับ</FieldLabel>
                     </Field>

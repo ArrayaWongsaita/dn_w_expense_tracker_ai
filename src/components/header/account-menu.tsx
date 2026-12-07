@@ -46,8 +46,14 @@ export function AccountMenu({ email }: { email: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" aria-label="บัญชีของคุณ">
-          <span className="max-w-40 truncate">{email}</span>
+        {/* min-w-0 and shrink: the button gives way first, so the logo keeps
+            its one line on a narrow screen. */}
+        <Button
+          variant="ghost"
+          aria-label="บัญชีของคุณ"
+          className="min-w-0 shrink"
+        >
+          <span className="max-w-24 truncate sm:max-w-40">{email}</span>
           <ChevronDownIcon data-icon="inline-end" />
         </Button>
       </DropdownMenuTrigger>

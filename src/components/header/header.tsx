@@ -19,7 +19,11 @@ async function CurrentAccountMenu() {
 export function Header() {
   return (
     <header className="sticky top-0 z-50 flex h-14 items-center justify-between gap-2 bg-card px-4 shadow-sm">
-      <Link href="/" aria-label="Expense Tracker หน้าหลัก">
+      <Link
+        href="/"
+        aria-label="Expense Tracker หน้าหลัก"
+        className="shrink-0 whitespace-nowrap"
+      >
         <Logo className="text-2xl" />
       </Link>
       <Suspense fallback={<AccountMenuFallback />}>
