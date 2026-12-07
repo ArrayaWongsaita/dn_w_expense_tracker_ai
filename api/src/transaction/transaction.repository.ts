@@ -5,6 +5,9 @@ import { TransactionNotFoundError } from './transaction.errors.js';
 import type {
   CreateTransactionData,
   Transaction,
+  TransactionSearch,
+  TransactionTotals,
+  UpdateTransactionData,
 } from './transaction.types.js';
 
 @Injectable()
@@ -61,6 +64,78 @@ export class TransactionRepository {
     });
   }
 
+  findById(userId: string, id: string): Promise<Transaction | null> {
+    // Somebody else's row looks exactly like a missing one.
+    return this.prisma.transaction.findFirst({ where: { id, userId } });
+  }
+
+  searchByUserId(
+    userId: string,
+    filter: TransactionSearch,
+  ): Promise<Transaction[]> {
+    return this.prisma.transaction.findMany({
+      where: this.searchWhere(userId, filter),
+      // Newest first, with the same tie-break as the list route.
+      orderBy: [
+        { transactionDate: 'desc' },
+        { createdAt: 'desc' },
+        { id: 'desc' },
+      ],
+      take: filter.limit,
+    });
+  }
+
+  async summarizeByUserId(
+    userId: string,
+    filter: Omit<TransactionSearch, 'limit'>,
+  ): Promise<TransactionTotals> {
+    const groups = await this.prisma.transaction.groupBy({
+      by: ['type', 'category'],
+      where: this.searchWhere(userId, filter),
+      _sum: { amount: true },
+      orderBy: [{ type: 'asc' }, { category: 'asc' }],
+    });
+
+    const zero = new Prisma.Decimal(0);
+    const totals: TransactionTotals = {
+      totalIncome: zero,
+      totalExpense: zero,
+      byCategory: [],
+    };
+
+    for (const group of groups) {
+      const total = group._sum.amount ?? zero;
+
+      if (group.type === 'INCOME') {
+        totals.totalIncome = totals.totalIncome.plus(total);
+      } else {
+        totals.totalExpense = totals.totalExpense.plus(total);
+      }
+
+      totals.byCategory.push({
+        type: group.type,
+        category: group.category,
+        total,
+      });
+    }
+
+    return totals;
+  }
+
+  async updateMany(
+    userId: string,
+    id: string,
+    data: UpdateTransactionData,
+  ): Promise<number> {
+    const { count } = await this.prisma.transaction.updateMany({
+      where: { id, userId },
+      data,
+    });
+
+    // 0 means the row is missing or belongs to someone else.
+    return count;
+  }
+
   async delete(userId: string, id: string): Promise<void> {
     const { count } = await this.prisma.transaction.deleteMany({
       where: { id, userId },
@@ -70,5 +145,31 @@ export class TransactionRepository {
     if (count === 0) {
       throw new TransactionNotFoundError();
     }
+  }
+
+  private searchWhere(
+    userId: string,
+    filter: Omit<TransactionSearch, 'limit'>,
+  ): Prisma.TransactionWhereInput {
+    const where: Prisma.TransactionWhereInput = { userId };
+
+    if (filter.type) {
+      where.type = filter.type;
+    }
+
+    if (filter.category) {
+      where.category = filter.category;
+    }
+
+    // Both days are included: the column holds a date, so midnight at each end
+    // covers the whole day.
+    if (filter.from || filter.to) {
+      where.transactionDate = {
+        ...(filter.from && { gte: filter.from }),
+        ...(filter.to && { lte: filter.to }),
+      };
+    }
+
+    return where;
   }
 }

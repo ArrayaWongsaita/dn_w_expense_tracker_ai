@@ -32,3 +32,51 @@ export interface CreateTransactionData {
   note: string | null;
   transactionDate: Date;
 }
+
+// A partial write: a missing field is left as it is, and note: null clears it.
+export interface UpdateTransactionData {
+  type?: TransactionType;
+  amount?: Prisma.Decimal;
+  category?: string;
+  note?: string | null;
+  transactionDate?: Date;
+}
+
+// The client sends calendar days; from and to are both included.
+export interface TransactionSearchFilter {
+  from?: string;
+  to?: string;
+  type?: TransactionType;
+  category?: string;
+  limit?: number;
+}
+
+// The same search as the repository needs it: days become instants.
+export interface TransactionSearch {
+  from?: Date;
+  to?: Date;
+  type?: TransactionType;
+  category?: string;
+  limit: number;
+}
+
+// Totals per type and category, still in Decimal so the service rounds once.
+export interface TransactionGroupTotals {
+  type: TransactionType;
+  category: string;
+  total: Prisma.Decimal;
+}
+
+export interface TransactionTotals {
+  totalIncome: Prisma.Decimal;
+  totalExpense: Prisma.Decimal;
+  byCategory: TransactionGroupTotals[];
+}
+
+// The report the chat tools read: plain numbers, ready for JSON.
+export interface TransactionReport {
+  totalIncome: number;
+  totalExpense: number;
+  balance: number;
+  byCategory: { type: TransactionType; category: string; total: number }[];
+}
