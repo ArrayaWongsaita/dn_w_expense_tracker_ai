@@ -17,21 +17,25 @@ export class TransactionRepository {
     totalExpense: Prisma.Decimal;
   }> {
     // One transaction, so the list and the totals describe the same snapshot.
-    const [items, totals] = await this.prisma.$transaction([
-      this.prisma.transaction.findMany({
-        where: { userId },
-        orderBy: [
-          { transactionDate: 'desc' },
-          { createdAt: 'desc' },
-          { id: 'desc' },
-        ],
-      }),
-      this.prisma.transaction.groupBy({
-        by: ['type'],
-        where: { userId },
-        _sum: { amount: true },
-      }),
-    ]);
+    // Read committed would take a new snapshot per statement.
+    const [items, totals] = await this.prisma.$transaction(
+      [
+        this.prisma.transaction.findMany({
+          where: { userId },
+          orderBy: [
+            { transactionDate: 'desc' },
+            { createdAt: 'desc' },
+            { id: 'desc' },
+          ],
+        }),
+        this.prisma.transaction.groupBy({
+          by: ['type'],
+          where: { userId },
+          _sum: { amount: true },
+        }),
+      ],
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
 
     const sumFor = (type: 'INCOME' | 'EXPENSE') =>
       totals.find((total) => total.type === type)?._sum.amount ??
