@@ -97,7 +97,7 @@
 
 - `main` เพิ่ม commit ตามปกติ ไม่เขียนประวัติใหม่
 - `solutions` ถูก **force push** หลังจาก push `solutions-v1` แล้ว
-- `docs/superpowers/` ถูกนำออกจาก `main` และ `solutions` ใหม่ (ยังอยู่ใน `solutions-v1` และในประวัติของ `solutions-v1` เท่านั้น)
+- `docs/superpowers/` ถูกนำออกจาก `main` และ `solutions` ใหม่ (เอกสารของแชทยังดูได้ใน `solutions-v1`)
 
 ## การตรวจว่าเสร็จ
 
