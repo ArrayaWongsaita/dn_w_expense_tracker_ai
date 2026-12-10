@@ -1,9 +1,9 @@
 import { tool } from 'langchain';
 import { z } from 'zod';
+import { TransactionNotFoundError } from '../../transaction/transaction.errors.js';
 import type { TransactionService } from '../../transaction/transaction.service.js';
 import type { Transaction } from '../../transaction/transaction.types.js';
 
-// พาร์ท 5 ข้อ 1
 const transactionFields = {
   type: z
     .enum(['INCOME', 'EXPENSE'])
@@ -41,7 +41,6 @@ export function createTransactionTools(
     },
   );
 
-  // พาร์ท 5 ข้อ 2
   const createTransaction = tool(
     async (input) => {
       const created = await transactionService.create(userId, input);
@@ -54,5 +53,55 @@ export function createTransactionTools(
     },
   );
 
-  return [listTransactions, createTransaction];
+  // พาร์ท 6 ข้อ 1, 3
+  const updateTransaction = tool(
+    async ({ id, ...changes }) => {
+      try {
+        const updated = await transactionService.update(userId, id, changes);
+        return `แก้ไขแล้ว: ${JSON.stringify(toToolData(updated))}`;
+      } catch (error) {
+        if (error instanceof TransactionNotFoundError) {
+          return 'ไม่พบรายการนี้';
+        }
+        throw error;
+      }
+    },
+    {
+      name: 'update_transaction',
+      description:
+        'แก้ไขรายการ ส่งเฉพาะ field ที่จะแก้ หา id จาก list_transactions ก่อน',
+      schema: z.object({
+        id: z.string().describe('id ของรายการ'),
+        ...z.object(transactionFields).partial().shape,
+      }),
+    },
+  );
+
+  // พาร์ท 6 ข้อ 2, 3
+  const deleteTransaction = tool(
+    async ({ id }) => {
+      try {
+        await transactionService.delete(userId, id);
+        return 'ลบแล้ว';
+      } catch (error) {
+        if (error instanceof TransactionNotFoundError) {
+          return 'ไม่พบรายการนี้';
+        }
+        throw error;
+      }
+    },
+    {
+      name: 'delete_transaction',
+      description: 'ลบรายการ หา id จาก list_transactions ก่อน',
+      schema: z.object({ id: z.string().describe('id ของรายการ') }),
+    },
+  );
+
+  // พาร์ท 6 ข้อ 4
+  return [
+    listTransactions,
+    createTransaction,
+    updateTransaction,
+    deleteTransaction,
+  ];
 }
