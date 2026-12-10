@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { AppConfigModule } from './config/app-config.module.js';
 import { PersistenceModule } from './persistence/persistence.module.js';
 import { AccessTokenGuard } from './auth/access-token.guard.js';
@@ -12,6 +13,8 @@ import { ChatModule } from './chat/chat.module.js';
 
 @Module({
   imports: [
+    // event ภายในแอป เช่น agent แจ้งว่ารายการเปลี่ยน (ดู ChatGateway)
+    EventEmitterModule.forRoot(),
     AppConfigModule,
     PersistenceModule,
     AuthModule,

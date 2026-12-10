@@ -213,6 +213,7 @@ type XxxActionResult =
   - คำตอบมาจาก LangChain agent ใน API ที่จำประวัติแยกตามผู้ใช้
   - ก่อนเพิ่ม แก้ หรือลบรายการ agent จะหยุดขออนุญาต: API ส่ง `approval:request` เป็น `string[]` (ข้อความภาษาไทยที่ API เขียนมาแล้ว) store เก็บไว้ใน `approval` แล้ว `chat-approval` แสดงการ์ด ผู้ใช้กดปุ่มแล้ว `decide(approved)` emit `approval:decide` `{ approved: boolean }` คำตอบหลังจากนั้นมาทาง `message:chunk` / `message:done` เหมือนเดิม
   - ระหว่างที่มี `approval` ส่งข้อความใหม่ไม่ได้ ถ้ารีเฟรชหน้าแล้วส่งข้อความ API จะส่ง `approval:request` ที่ค้างอยู่กลับมาแทน
+  - เมื่อ agent เพิ่ม แก้ หรือลบรายการ API ส่ง `transactions:changed` มา `chat-dock` จึงเรียก `router.refresh()` ให้รายการและยอดรวมอัปเดตเอง
   - ปุ่ม "เริ่มแชทใหม่" เรียก `newChat()` ซึ่ง emit `chat:reset` ให้ API ลบประวัติที่ agent จำไว้ แล้วล้างหน้าจอ ส่วน `reset()` ล้างหน้าจออย่างเดียว ใช้ตอน logout
 - component แค่อ่านค่าจาก store ห้ามใส่ logic การสื่อสารใน component
 - ห้าม log ข้อความแชท

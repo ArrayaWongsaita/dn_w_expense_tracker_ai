@@ -59,5 +59,7 @@ export class ChatAgentService {
   // พาร์ท 2 ข้อ 2: เมธอด buildAgent() สร้าง agent ด้วย createAgent
   // พาร์ท 3 ข้อ 3: เมธอด runConfig(userId)
   // พาร์ท 7 ข้อ 2: เมธอด run(userId, input)
+  // พาร์ท 8 ข้อ 1: รับ EventEmitter2 ใน constructor
+  // พาร์ท 8 ข้อ 2: เมธอด notifyChanges(userId) สร้าง middleware ด้วย createMiddleware
   // 👉 เขียนโค้ดตรงนี้
 }

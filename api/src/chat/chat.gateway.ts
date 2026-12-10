@@ -4,6 +4,7 @@ import {
   SubscribeMessage,
   WebSocketGateway,
 } from '@nestjs/websockets';
+import { OnEvent } from '@nestjs/event-emitter';
 import { AuthenticatedGateway } from '../socket/authenticated.gateway.js';
 import type { AuthenticatedSocket } from '../socket/socket.types.js';
 import { ChatAgentService } from './agent/chat-agent.service.js';
@@ -15,6 +16,7 @@ import { ChatAgentService } from './agent/chat-agent.service.js';
 //   server → "message:chunk"    { text }       คำตอบทีละส่วน
 //   server → "approval:request" string[]       agent ขออนุญาตก่อนเพิ่ม แก้ ลบ
 //   server → "message:done"                    จบรอบนี้ (ส่งเสมอ)
+//   server → "transactions:changed"            รายการของผู้ใช้เปลี่ยน ให้หน้าเว็บโหลดใหม่
 //
 // การตรวจ token และการเชื่อมต่ออยู่ใน AuthenticatedGateway
 // cors เปิดให้ทุก origin ได้ เพราะยืนยันตัวตนด้วย token ใน handshake ไม่ใช่
@@ -58,6 +60,13 @@ export class ChatGateway extends AuthenticatedGateway {
   @SubscribeMessage('chat:reset')
   async handleReset(@ConnectedSocket() client: AuthenticatedSocket) {
     await this.chatAgent.reset(client.data.user.id);
+  }
+
+  // agent แจ้งว่าเพิ่ม แก้ หรือลบรายการแล้ว (event ภายในแอป ดูพาร์ท 8 ของแล็บ)
+  // ส่งต่อให้ทุกแท็บของผู้ใช้คนนี้ (room = userId ที่ AuthenticatedGateway join ไว้)
+  @OnEvent('transactions.changed')
+  handleTransactionsChanged(userId: string) {
+    this.server.to(userId).emit('transactions:changed');
   }
 
   // ส่งคำตอบทีละส่วน ถ้า agent หยุดรออนุญาตก็ส่งคำขอให้ client ด้วย
