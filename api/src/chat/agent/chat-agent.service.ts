@@ -3,20 +3,22 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Command } from '@langchain/langgraph';
 import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
 import { ChatOpenAI } from '@langchain/openai';
 import {
   createAgent,
+  createMiddleware,
   humanInTheLoopMiddleware,
   type Decision,
+  ToolMessage,
   type HITLRequest,
 } from 'langchain';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { TransactionService } from '../../transaction/transaction.service.js';
 import { createTransactionTools } from './transaction.tools.js';
 
-// พาร์ท 7 ข้อ 5
 function systemPrompt(today: string): string {
   return `คุณเป็นผู้ช่วยจดรายรับรายจ่ายของแอป Expense Tracker
 ตอบเป็นภาษาไทย สั้น กระชับ เป็นข้อความธรรมดา ไม่ใช้ markdown
@@ -31,7 +33,13 @@ function today(): string {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
 }
 
-// พาร์ท 7 ข้อ 1
+// พาร์ท 8 ข้อ 2
+const WRITE_TOOLS = [
+  'create_transaction',
+  'update_transaction',
+  'delete_transaction',
+];
+
 const approvalMiddleware = humanInTheLoopMiddleware({
   interruptOn: {
     create_transaction: {
@@ -59,6 +67,8 @@ export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
   constructor(
     config: AppConfigService,
     private readonly transactionService: TransactionService,
+    // พาร์ท 8 ข้อ 1
+    private readonly events: EventEmitter2,
   ) {
     this.model = new ChatOpenAI({
       model: config.llm.model,
@@ -77,12 +87,10 @@ export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
   }
 
   async *reply(userId: string, text: string): AsyncGenerator<string> {
-    // พาร์ท 7 ข้อ 2
     yield* this.run(userId, { messages: [{ role: 'user', content: text }] });
   }
 
   async *resume(userId: string, approved: boolean): AsyncGenerator<string> {
-    // พาร์ท 7 ข้อ 4
     const decision: Decision = approved
       ? { type: 'approve' }
       : { type: 'reject', message: 'ผู้ใช้ไม่อนุญาต' };
@@ -94,7 +102,6 @@ export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
   }
 
   async pendingApproval(userId: string): Promise<string[] | null> {
-    // พาร์ท 7 ข้อ 3
     const agent = this.buildAgent(userId);
     const state = await agent.graph.getState(this.runConfig(userId));
 
@@ -117,8 +124,8 @@ export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
       model: this.model,
       tools: createTransactionTools(this.transactionService, userId),
       systemPrompt: systemPrompt(today()),
-      // พาร์ท 7 ข้อ 1
-      middleware: [approvalMiddleware],
+      // พาร์ท 8 ข้อ 3
+      middleware: [approvalMiddleware, this.notifyChanges(userId)],
       checkpointer: this.checkpointer,
     });
   }
@@ -127,7 +134,6 @@ export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
     return { configurable: { thread_id: userId } };
   }
 
-  // พาร์ท 7 ข้อ 2
   private async *run(
     userId: string,
     input: { messages: { role: 'user'; content: string }[] } | Command,
@@ -142,5 +148,26 @@ export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
         yield chunk.text;
       }
     }
+  }
+
+  // พาร์ท 8 ข้อ 2
+  private notifyChanges(userId: string) {
+    return createMiddleware({
+      name: 'NotifyChanges',
+      wrapToolCall: async (request, handler) => {
+        const result = await handler(request);
+
+        const changed =
+          WRITE_TOOLS.includes(request.toolCall.name) &&
+          ToolMessage.isInstance(result) &&
+          result.text !== 'ไม่พบรายการนี้';
+
+        if (changed) {
+          this.events.emit('transactions.changed', userId);
+        }
+
+        return result;
+      },
+    });
   }
 }
