@@ -1,12 +1,27 @@
 import { Injectable } from '@nestjs/common';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { ChatOpenAI } from '@langchain/openai';
+import { AppConfigService } from '../../config/app-config.service.js';
 
 @Injectable()
 export class ChatAgentService {
+  // พาร์ท 1 ข้อ 1
+  private readonly model: ChatOpenAI;
+
+  constructor(config: AppConfigService) {
+    this.model = new ChatOpenAI({
+      model: config.llm.model,
+      apiKey: config.llm.apiKey,
+      configuration: { baseURL: config.llm.baseUrl },
+    });
+  }
+
   async *reply(userId: string, text: string): AsyncGenerator<string> {
-    for (const char of `คุณพิมพ์ว่า: ${text}`) {
-      await sleep(30);
-      yield char;
+    // พาร์ท 1 ข้อ 2
+    const stream = await this.model.stream(text);
+    for await (const chunk of stream) {
+      if (chunk.text) {
+        yield chunk.text;
+      }
     }
   }
 
