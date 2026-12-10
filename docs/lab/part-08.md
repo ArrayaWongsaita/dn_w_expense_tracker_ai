@@ -12,7 +12,6 @@
 
 - `api/src/chat/agent/chat-agent.service.ts`
 
-ค้นคำว่า `พาร์ท 8 ข้อ` ในไฟล์นี้ จะเจอจุดที่ต้องเขียนครบทุกข้อ
 
 ## ภาพรวม
 
@@ -62,7 +61,7 @@ middleware ของเราแจ้งเฉพาะตอน agent เป�
 
 ## เฉลย
 
-ลองเองก่อนแล้วค่อยดู: [ส่วนต่างของพาร์ท 8](https://github.com/ArrayaWongsaita/dn_w_expense_tracker_ai/compare/part-07...part-08) หรือ
+ลองเองก่อนแล้วค่อยดู ในเฉลยโค้ดของแต่ละข้อมี comment `// พาร์ท N ข้อ M` กำกับไว้: [ส่วนต่างของพาร์ท 8](https://github.com/ArrayaWongsaita/dn_w_expense_tracker_ai/compare/part-07...part-08) หรือ
 
 ```bash
 git diff part-07 part-08 -- api/src

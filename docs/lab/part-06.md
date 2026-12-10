@@ -13,15 +13,14 @@ agent แก้และลบรายการที่มีอยู่ไ�
 - `api/src/chat/agent/transaction.tools.ts`
 - `api/src/chat/agent/chat-agent.service.ts`
 
-ค้นคำว่า `พาร์ท 6 ข้อ` ในโฟลเดอร์ `api/src/chat/agent/` จะเจอจุดที่ต้องเขียนครบทุกข้อ
 
 ## ขั้นตอน
 
-1. `updateTransaction`
+1. `transaction.tools.ts` ใน `createTransactionTools` สร้าง `updateTransaction`
    - `schema`: `id` (string) บวกกับทุก field ใน `transactionFields` แบบไม่บังคับ: `z.object({ id: z.string(), ...z.object(transactionFields).partial().shape })`
    - `fn`: รับ `{ id, ...changes }` แล้วเรียก `transactionService.update(userId, id, changes)` คืน `` `แก้ไขแล้ว: ${...}` ``
    - `description`: บอกว่าส่งเฉพาะ field ที่จะแก้ และให้หา id จาก `list_transactions` ก่อน
-2. `deleteTransaction`: `schema` มีแค่ `id` แล้วเรียก `transactionService.delete(userId, id)` คืน `'ลบแล้ว'`
+2. สร้าง `deleteTransaction` ต่อจากกัน: `schema` มีแค่ `id` แล้วเรียก `transactionService.delete(userId, id)` คืน `'ลบแล้ว'`
 3. ทั้งสอง tool: ถ้า id ไม่ใช่รายการของผู้ใช้คนนี้ service จะ throw `TransactionNotFoundError` (import จาก `../../transaction/transaction.errors.js`) ให้ `catch` แล้วคืน `'ไม่พบรายการนี้'` model จะได้อ่านและบอกผู้ใช้ error อื่นให้ `throw` ต่อ
 4. เพิ่มทั้งสอง tool ลงใน array ที่ return และเพิ่มกฎใน `systemPrompt`: ก่อนแก้หรือลบ ให้หา id ด้วย `list_transactions`
 
@@ -41,7 +40,7 @@ agent แก้และลบรายการที่มีอยู่ไ�
 
 ## เฉลย
 
-ลองเองก่อนแล้วค่อยดู: [ส่วนต่างของพาร์ท 6](https://github.com/ArrayaWongsaita/dn_w_expense_tracker_ai/compare/part-05...part-06) หรือ
+ลองเองก่อนแล้วค่อยดู ในเฉลยโค้ดของแต่ละข้อมี comment `// พาร์ท N ข้อ M` กำกับไว้: [ส่วนต่างของพาร์ท 6](https://github.com/ArrayaWongsaita/dn_w_expense_tracker_ai/compare/part-05...part-06) หรือ
 
 ```bash
 git diff part-05 part-06 -- api/src

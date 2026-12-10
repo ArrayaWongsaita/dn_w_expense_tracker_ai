@@ -13,7 +13,6 @@ agent ตอบคำถามเกี่ยวกับรายการแ�
 - `api/src/chat/agent/transaction.tools.ts`
 - `api/src/chat/agent/chat-agent.service.ts`
 
-ค้นคำว่า `พาร์ท 4 ข้อ` ในโฟลเดอร์ `api/src/chat/agent/` จะเจอจุดที่ต้องเขียนครบทุกข้อ
 
 ## ขั้นตอน
 
@@ -46,7 +45,7 @@ agent ตอบคำถามเกี่ยวกับรายการแ�
 
 ## เฉลย
 
-ลองเองก่อนแล้วค่อยดู: [ส่วนต่างของพาร์ท 4](https://github.com/ArrayaWongsaita/dn_w_expense_tracker_ai/compare/part-03...part-04) หรือ
+ลองเองก่อนแล้วค่อยดู ในเฉลยโค้ดของแต่ละข้อมี comment `// พาร์ท N ข้อ M` กำกับไว้: [ส่วนต่างของพาร์ท 4](https://github.com/ArrayaWongsaita/dn_w_expense_tracker_ai/compare/part-03...part-04) หรือ
 
 ```bash
 git diff part-03 part-04 -- api/src

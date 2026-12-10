@@ -11,7 +11,7 @@
 1. ทำตาม "รันครั้งแรก" ใน [README หลัก](../../README.md) ใส่ `API_KEY`, `BASE_URL`, `LLM_MODEL` แบบเดียวกับที่ใช้ในคอร์ส (API จะไม่เริ่มถ้าค่าใดว่าง)
 2. สร้างฐานข้อมูลเปล่าสำหรับ `LANGGRAPH_DATABASE_URL` (ใช้จริงในพาร์ท 3)
 3. เปิด <http://localhost:3000> เข้าด้วย `demo@example.com` / `12345678`
-4. เปิด `api/src/chat/agent/chat-agent.service.ts` นี่คือ "ผู้ช่วย" ที่ตอบแชท `ChatGateway` เรียกทุกเมธอดในคลาสนี้ บรรทัด `// 👉 พาร์ท N ข้อ M` คือจุดที่คุณจะเขียนในแต่ละพาร์ท ดูเมธอด `reply` ก่อน
+4. เปิด `api/src/chat/agent/chat-agent.service.ts` นี่คือ "ผู้ช่วย" ที่ตอบแชท `ChatGateway` เรียกทุกเมธอดในคลาสนี้ ตอนนี้ทุกเมธอดยังว่างหรือเป็นโค้ดตั้งต้น คุณจะเติมทีละพาร์ท ดูเมธอด `reply` ก่อน
 
 ```ts
 async *reply(userId: string, text: string): AsyncGenerator<string> {

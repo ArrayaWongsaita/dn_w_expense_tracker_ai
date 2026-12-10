@@ -12,7 +12,6 @@
 
 - `api/src/chat/agent/chat-agent.service.ts`
 
-ค้นคำว่า `พาร์ท 7 ข้อ` ในไฟล์นี้ จะเจอจุดที่ต้องเขียนครบทุกข้อ
 
 ## ภาพรวม
 
@@ -65,7 +64,7 @@
 
 ## เฉลย
 
-ลองเองก่อนแล้วค่อยดู: [ส่วนต่างของพาร์ท 7](https://github.com/ArrayaWongsaita/dn_w_expense_tracker_ai/compare/part-06...part-07) หรือ
+ลองเองก่อนแล้วค่อยดู ในเฉลยโค้ดของแต่ละข้อมี comment `// พาร์ท N ข้อ M` กำกับไว้: [ส่วนต่างของพาร์ท 7](https://github.com/ArrayaWongsaita/dn_w_expense_tracker_ai/compare/part-06...part-07) หรือ
 
 ```bash
 git diff part-06 part-07 -- api/src

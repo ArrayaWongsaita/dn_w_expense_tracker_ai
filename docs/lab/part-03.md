@@ -12,14 +12,13 @@ agent จำสิ่งที่คุยกันได้ แยกตาม�
 
 - `api/src/chat/agent/chat-agent.service.ts`
 
-ค้นคำว่า `พาร์ท 3 ข้อ` ในไฟล์นี้ จะเจอจุดที่ต้องเขียนครบทุกข้อ
 
 ## ขั้นตอน
 
 เริ่มจากเก็บความจำใน RAM (`MemorySaver`) ให้ทำงานก่อน แล้วค่อยย้ายไป PostgreSQL ในข้อ 5
 
 1. เพิ่ม field `private readonly checkpointer = new MemorySaver();` (`MemorySaver` import จาก `@langchain/langgraph`)
-2. ใน `buildAgent`: ส่ง `checkpointer: this.checkpointer` ให้ `createAgent` (ข้อนี้ไม่มีบรรทัด 👉 เพราะแก้ในเมธอดที่เขียนไว้แล้ว)
+2. ใน `buildAgent`: ส่ง `checkpointer: this.checkpointer` ให้ `createAgent`
 3. เขียนเมธอด `private runConfig(userId)` คืน `{ configurable: { thread_id: userId } }` แล้วใน `reply` ส่งค่านี้ไปกับ option ของ `stream` ด้วย (`{ ...this.runConfig(userId), streamMode: 'messages' }`)
    - checkpointer เก็บข้อความแยกตาม `thread_id` ใช้ `userId` ผู้ใช้แต่ละคนจึงมีประวัติของตัวเอง
    - ยังส่งแค่ข้อความใหม่เหมือนเดิม ข้อความเก่า agent โหลดจาก checkpointer เอง
@@ -53,7 +52,7 @@ agent จำสิ่งที่คุยกันได้ แยกตาม�
 
 ## เฉลย
 
-ลองเองก่อนแล้วค่อยดู: [ส่วนต่างของพาร์ท 3](https://github.com/ArrayaWongsaita/dn_w_expense_tracker_ai/compare/part-02...part-03) หรือ
+ลองเองก่อนแล้วค่อยดู ในเฉลยโค้ดของแต่ละข้อมี comment `// พาร์ท N ข้อ M` กำกับไว้: [ส่วนต่างของพาร์ท 3](https://github.com/ArrayaWongsaita/dn_w_expense_tracker_ai/compare/part-02...part-03) หรือ
 
 ```bash
 git diff part-02 part-03 -- api/src
