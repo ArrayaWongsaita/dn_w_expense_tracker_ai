@@ -53,7 +53,6 @@ export function createTransactionTools(
     },
   );
 
-  // พาร์ท 6 ข้อ 1, 3
   const updateTransaction = tool(
     async ({ id, ...changes }) => {
       try {
@@ -77,7 +76,6 @@ export function createTransactionTools(
     },
   );
 
-  // พาร์ท 6 ข้อ 2, 3
   const deleteTransaction = tool(
     async ({ id }) => {
       try {
@@ -97,7 +95,6 @@ export function createTransactionTools(
     },
   );
 
-  // พาร์ท 6 ข้อ 4
   return [
     listTransactions,
     createTransaction,
