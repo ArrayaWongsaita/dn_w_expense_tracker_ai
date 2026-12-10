@@ -1,10 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { ChatOpenAI } from '@langchain/openai';
+import { createAgent } from 'langchain';
 import { AppConfigService } from '../../config/app-config.service.js';
+
+// พาร์ท 2 ข้อ 1
+function systemPrompt(today: string): string {
+  return `คุณเป็นผู้ช่วยจดรายรับรายจ่ายของแอป Expense Tracker
+ตอบเป็นภาษาไทย สั้น กระชับ เป็นข้อความธรรมดา ไม่ใช้ markdown
+วันนี้คือ ${today} ใช้วันนี้เมื่อผู้ใช้ไม่บอกวันที่`;
+}
+
+function today(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+}
 
 @Injectable()
 export class ChatAgentService {
-  // พาร์ท 1 ข้อ 1
   private readonly model: ChatOpenAI;
 
   constructor(config: AppConfigService) {
@@ -16,10 +27,14 @@ export class ChatAgentService {
   }
 
   async *reply(userId: string, text: string): AsyncGenerator<string> {
-    // พาร์ท 1 ข้อ 2
-    const stream = await this.model.stream(text);
-    for await (const chunk of stream) {
-      if (chunk.text) {
+    // พาร์ท 2 ข้อ 3
+    const stream = await this.buildAgent().stream(
+      { messages: [{ role: 'user', content: text }] },
+      { streamMode: 'messages' },
+    );
+
+    for await (const [chunk, metadata] of stream) {
+      if (metadata.langgraph_node === 'model_request' && chunk.text) {
         yield chunk.text;
       }
     }
@@ -32,4 +47,12 @@ export class ChatAgentService {
   }
 
   async reset(userId: string): Promise<void> {}
+
+  // พาร์ท 2 ข้อ 2
+  private buildAgent() {
+    return createAgent({
+      model: this.model,
+      systemPrompt: systemPrompt(today()),
+    });
+  }
 }
