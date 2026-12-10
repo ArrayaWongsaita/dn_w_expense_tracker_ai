@@ -15,20 +15,15 @@ import {
 } from '../schemas/chat-message.schema';
 import { useChatStore } from '../store/chat.store';
 
-// Enter คือส่ง Shift+Enter คือขึ้นบรรทัดใหม่ ฟอร์มตรวจด้วย schema เดียวกับที่ store
-// ใช้ จึงไม่มีกฎซ้ำสองที่
 export function ChatInput() {
   const send = useChatStore((state) => state.send);
   const busy = useChatStore((state) => state.busy);
   const approval = useChatStore((state) => state.approval);
   const form = useForm<ChatMessageFormValues>({
     resolver: zodResolver(chatMessageSchema),
-    // ตรวจทุกครั้งที่พิมพ์ ข้อความยาวเกินจึงเตือนทันที
     mode: 'onChange',
     defaultValues: { text: '' },
   });
-  // คำภาษาไทยพิมพ์ผ่าน IME และบางเบราว์เซอร์รายงาน Enter ตั้งแต่ยัง compose อยู่
-  // ถ้าส่งตอนนั้นคำจะถูกตัดขาด
   const composing = useRef(false);
 
   const { isSubmitting } = form.formState;
@@ -38,7 +33,6 @@ export function ChatInput() {
   function onSubmit(values: ChatMessageFormValues): void {
     const sent = send(values.text);
 
-    // ถ้าได้ false ข้อความยังอยู่ ผู้ใช้จึงแก้ได้แทนที่จะต้องพิมพ์ใหม่
     if (sent) {
       form.reset({ text: '' });
     }
@@ -85,7 +79,6 @@ export function ChatInput() {
               aria-invalid={fieldState.invalid}
               className="max-h-32 min-h-16 resize-none"
             />
-            {/* ตัวนับขึ้นเฉพาะเมื่อยาวเกิน ส่วนกรณีว่างไม่ต้องฟ้อง เพราะปุ่มส่งถูกปิดอยู่ */}
             {text.length > CHAT_MAX_LENGTH && fieldState.error && (
               <FieldError errors={[fieldState.error]} />
             )}

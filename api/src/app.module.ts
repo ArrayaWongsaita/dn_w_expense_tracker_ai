@@ -13,7 +13,6 @@ import { ChatModule } from './chat/chat.module.js';
 
 @Module({
   imports: [
-    // event ภายในแอป เช่น agent แจ้งว่ารายการเปลี่ยน (ดู ChatGateway)
     EventEmitterModule.forRoot(),
     AppConfigModule,
     PersistenceModule,

@@ -17,11 +17,13 @@ agent ตอบคำถามเกี่ยวกับรายการแ�
 
 ## ขั้นตอน
 
-1. `transaction.tools.ts` ใน `createTransactionTools`: สร้าง `listTransactions` ด้วย `tool(fn, { name, description, schema })` (`tool` import จาก `langchain`, `z` จาก `zod`) แล้ว return `[listTransactions]`
+1. `transaction.tools.ts` ใน `createTransactionTools` (ทุก tool ใช้ `userId` ที่ส่งเข้ามาตรงนี้): สร้าง `listTransactions` ด้วย `tool(fn, { name, description, schema })` (`tool` import จาก `langchain`, `z` จาก `zod`) แล้ว return `[listTransactions]`
    - `fn`: เรียก `transactionService.list(userId)` ได้ `{ items, summary }` คืนเป็น string `JSON.stringify({ summary, items: items.map(toToolData) })`
    - `name`: `'list_transactions'`
    - `description`: บอก model ว่า tool นี้ทำอะไร เช่น ดูรายการทั้งหมดของผู้ใช้พร้อมยอดรวม
    - `schema`: tool นี้ไม่รับ argument ใช้ `z.object({})`
+   - model อ่าน `name`, `description` และ `schema` เพื่อเลือกว่าจะเรียก tool ไหน ส่วนค่าที่ `fn` คืน (string) คือสิ่งที่ model ได้อ่านกลับไป
+   - `toToolData` ให้มาแล้ว: เลือกเฉพาะ field ที่ model ต้องใช้ และแปลง `amount` (Decimal) กับ `transactionDate` (Date) เป็นค่าที่ `JSON.stringify` แล้วอ่านง่าย
 2. `chat-agent.service.ts`: รับ `private readonly transactionService: TransactionService` เป็น argument ที่สองของ constructor (import จาก `../../transaction/transaction.service.js`) NestJS ส่งมาให้เอง
 3. เปลี่ยน `buildAgent()` เป็น `buildAgent(userId)` แล้วส่ง `tools: createTransactionTools(this.transactionService, userId)` ให้ `createAgent` และใน `reply` เรียก `this.buildAgent(userId)`
 4. เพิ่มกฎใน `systemPrompt`: ใช้ tool เพื่อดูและจัดการรายการ ห้ามเดาข้อมูลหรือ id เอง

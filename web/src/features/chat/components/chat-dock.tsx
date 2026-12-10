@@ -14,18 +14,14 @@ import { useSocketStore } from '@/shared/socket/socket.store';
 import { useChatStore } from '../store/chat.store';
 import { ChatPanel } from './chat-panel';
 
-// ที่อยู่ของ panel จอกว้าง: คอลัมน์ข้างรายการ ยึดอยู่ใต้ header และเลื่อนใน
-// ตัวเอง จอแคบ: sheet ที่เปิดจากปุ่มลอย
 export function ChatDock() {
   const [open, setOpen] = useState(false);
   const connect = useChatStore((state) => state.connect);
   const disconnect = useChatStore((state) => state.disconnect);
   const router = useRouter();
-  // ต่อ socket ที่นี่ที่เดียว เพราะ ChatPanel ถูก render สองที่ (คอลัมน์และ sheet)
   useEffect(() => {
     connect();
 
-    // agent เพิ่ม แก้ หรือลบรายการ: โหลดข้อมูลของหน้าใหม่ รายการและยอดรวมจะอัปเดตเอง
     const socket = useSocketStore.getState().socket;
     const refresh = () => router.refresh();
     socket?.on('transactions:changed', refresh);
@@ -51,8 +47,6 @@ export function ChatDock() {
         <MessageCircleIcon />
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        {/* panel มี header ของตัวเองอยู่แล้ว title ของ sheet จึงมีไว้ให้
-            assistive tech เท่านั้น */}
         <SheetContent
           side="right"
           showCloseButton={false}

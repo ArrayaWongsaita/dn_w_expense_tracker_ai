@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-// ขีดจำกัดความยาวข้อความ ปรับให้ตรงกับ backend ที่จะต่อภายหลัง
 export const CHAT_MAX_LENGTH = 2000;
 
 export const chatMessageSchema = z.object({

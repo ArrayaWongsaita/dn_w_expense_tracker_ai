@@ -11,7 +11,7 @@
 1. ทำตาม "รันครั้งแรก" ใน [README หลัก](../../README.md) ใส่ `API_KEY`, `BASE_URL`, `LLM_MODEL` แบบเดียวกับที่ใช้ในคอร์ส (API จะไม่เริ่มถ้าค่าใดว่าง)
 2. สร้างฐานข้อมูลเปล่าสำหรับ `LANGGRAPH_DATABASE_URL` (ใช้จริงในพาร์ท 3)
 3. เปิด <http://localhost:3000> เข้าด้วย `demo@example.com` / `12345678`
-4. เปิด `api/src/chat/agent/chat-agent.service.ts` อ่านคอมเมนต์ให้ทั่ว แล้วดูเมธอด `reply`
+4. เปิด `api/src/chat/agent/chat-agent.service.ts` นี่คือ "ผู้ช่วย" ที่ตอบแชท `ChatGateway` เรียกทุกเมธอดในคลาสนี้ บรรทัด `// 👉 พาร์ท N ข้อ M` คือจุดที่คุณจะเขียนในแต่ละพาร์ท ดูเมธอด `reply` ก่อน
 
 ```ts
 async *reply(userId: string, text: string): AsyncGenerator<string> {
@@ -24,7 +24,7 @@ async *reply(userId: string, text: string): AsyncGenerator<string> {
 
 `reply` เป็น async generator ทุก `yield` คือข้อความหนึ่งส่วนที่ส่งไปหน้าเว็บทันที ตอนนี้ส่งทีละตัวอักษร ห่างกัน 30 มิลลิวินาที
 
-5. เปิด `api/src/chat/chat.gateway.ts` ดูว่า `handleMessage` เรียก `reply` แล้ว `streamToClient` ส่งแต่ละส่วนออกไปเป็น event `message:chunk` และจบด้วย `message:done` อย่างไร
+5. เปิด `api/src/chat/chat.gateway.ts` (อธิบายไว้ใน [ระบบที่ให้มา](system.md)) ดูว่า `handleMessage` เรียก `reply` แล้ว `streamToClient` ส่งแต่ละส่วนออกไปเป็น event `message:chunk` และจบด้วย `message:done` อย่างไร
 
 ```text
 หน้าเว็บ  ── message { text } ─────────▶  ChatGateway.handleMessage

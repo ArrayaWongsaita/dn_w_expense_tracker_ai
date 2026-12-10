@@ -20,8 +20,6 @@ import { ChatApproval } from './chat-approval';
 import { ChatInput } from './chat-input';
 import { ChatMessages } from './chat-messages';
 
-// panel ทั้งใบ: header ที่มีปุ่มเริ่มใหม่ บทสนทนา (ซึ่งเลื่อนได้) แล้วก็ช่องพิมพ์
-// `onClose` ส่งมาเฉพาะจาก sheet ซึ่งไม่มีที่ให้ปุ่มปิดของตัวเองข้าง ๆ ปุ่มเริ่มใหม่
 export function ChatPanel({ onClose }: { onClose?: () => void }) {
   const busy = useChatStore((state) => state.busy);
   const error = useChatStore((state) => state.error);
@@ -73,15 +71,11 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>เริ่มแชทใหม่ใช่ไหม</AlertDialogTitle>
-            <AlertDialogDescription>
-              ประวัติแชทจะหายไป
-            </AlertDialogDescription>
+            <AlertDialogDescription>ประวัติแชทจะหายไป</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction onClick={newChat}>
-              เริ่มแชทใหม่
-            </AlertDialogAction>
+            <AlertDialogAction onClick={newChat}>เริ่มแชทใหม่</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

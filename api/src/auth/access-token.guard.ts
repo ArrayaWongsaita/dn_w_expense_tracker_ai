@@ -13,8 +13,7 @@ import { IS_PUBLIC_KEY } from './public.decorator.js';
 
 export interface AuthenticatedRequest extends Request {
   user: User;
-  // เวลาหมดอายุของ token เอง เป็น epoch seconds เพื่อให้ session ที่จบ
-  // ก็จบ chat ticket ที่ออกให้ด้วย
+  // เวลาหมดอายุของ token เอง เป็น epoch seconds
   tokenExpiresAt: number;
 }
 
@@ -37,8 +36,6 @@ export class AccessTokenGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
-    // guard นี้ตรวจเฉพาะ HTTP ส่วน WebSocket ตรวจ token ครั้งเดียวตอน
-    // เชื่อมต่อ ใน AuthenticatedGateway.afterInit()
     if (isPublic || context.getType() !== 'http') {
       return true;
     }

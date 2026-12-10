@@ -4,8 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useChatStore } from '../store/chat.store';
 
-// การ์ดขออนุญาต แสดงเมื่อ agent จะเพิ่ม แก้ หรือลบรายการ
-// ข้อความแต่ละบรรทัด API เขียนมาให้แล้ว
 export function ChatApproval() {
   const approval = useChatStore((state) => state.approval);
   const decide = useChatStore((state) => state.decide);

@@ -19,7 +19,7 @@ agent จำสิ่งที่คุยกันได้ แยกตาม�
 เริ่มจากเก็บความจำใน RAM (`MemorySaver`) ให้ทำงานก่อน แล้วค่อยย้ายไป PostgreSQL ในข้อ 5
 
 1. เพิ่ม field `private readonly checkpointer = new MemorySaver();` (`MemorySaver` import จาก `@langchain/langgraph`)
-2. ใน `buildAgent`: ส่ง `checkpointer: this.checkpointer` ให้ `createAgent`
+2. ใน `buildAgent`: ส่ง `checkpointer: this.checkpointer` ให้ `createAgent` (ข้อนี้ไม่มีบรรทัด 👉 เพราะแก้ในเมธอดที่เขียนไว้แล้ว)
 3. เขียนเมธอด `private runConfig(userId)` คืน `{ configurable: { thread_id: userId } }` แล้วใน `reply` ส่งค่านี้ไปกับ option ของ `stream` ด้วย (`{ ...this.runConfig(userId), streamMode: 'messages' }`)
    - checkpointer เก็บข้อความแยกตาม `thread_id` ใช้ `userId` ผู้ใช้แต่ละคนจึงมีประวัติของตัวเอง
    - ยังส่งแค่ข้อความใหม่เหมือนเดิม ข้อความเก่า agent โหลดจาก checkpointer เอง

@@ -4,14 +4,11 @@ import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { useChatStore } from '../store/chat.store';
 
-// บทสนทนา เป็นข้อความล้วน pre-wrap ช่วยคงการขึ้นบรรทัดไว้ คำยาวจะตัดขึ้นบรรทัดใหม่
-// แทนที่จะดัน panel ให้กว้างออกไป และรายการจะเลื่อนตามข้อความล่าสุด
 export function ChatMessages() {
   const messages = useChatStore((state) => state.messages);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // panel เป็นตัวเลื่อน 'nearest' กันไม่ให้ตัวหน้าเว็บกระโดด
     bottom.current?.scrollIntoView({ block: 'nearest' });
   }, [messages]);
 
