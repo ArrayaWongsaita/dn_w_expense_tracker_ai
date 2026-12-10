@@ -7,14 +7,8 @@ import { TransactionRepository } from './transaction.repository.js';
 import type {
   Transaction,
   TransactionList,
-  TransactionReport,
-  TransactionSearchFilter,
   UpdateTransactionData,
 } from './transaction.types.js';
-
-// จำนวนแถวที่ search คืนเมื่อผู้เรียกไม่ระบุ และจำนวนมากที่สุดที่ขอได้
-const DEFAULT_SEARCH_LIMIT = 20;
-const MAX_SEARCH_LIMIT = 50;
 
 @Injectable()
 export class TransactionService {
@@ -43,54 +37,6 @@ export class TransactionService {
       note: dto.note,
       transactionDate: parseDay(dto.transactionDate),
     });
-  }
-
-  search(
-    userId: string,
-    filter: TransactionSearchFilter,
-  ): Promise<Transaction[]> {
-    return this.transactionRepository.searchByUserId(userId, {
-      ...(filter.from && { from: parseDay(filter.from) }),
-      ...(filter.to && { to: parseDay(filter.to) }),
-      ...(filter.type && { type: filter.type }),
-      ...(filter.category && { category: filter.category }),
-      limit: Math.min(
-        Math.max(filter.limit ?? DEFAULT_SEARCH_LIMIT, 1),
-        MAX_SEARCH_LIMIT,
-      ),
-    });
-  }
-
-  async summarize(
-    userId: string,
-    filter: Pick<TransactionSearchFilter, 'from' | 'to'>,
-  ): Promise<TransactionReport> {
-    const { totalIncome, totalExpense, byCategory } =
-      await this.transactionRepository.summarizeByUserId(userId, {
-        ...(filter.from && { from: parseDay(filter.from) }),
-        ...(filter.to && { to: parseDay(filter.to) }),
-      });
-
-    return {
-      totalIncome: totalIncome.toNumber(),
-      totalExpense: totalExpense.toNumber(),
-      balance: totalIncome.minus(totalExpense).toNumber(),
-      byCategory: byCategory.map((group) => ({
-        type: group.type,
-        category: group.category,
-        total: group.total.toNumber(),
-      })),
-    };
-  }
-
-  async findById(userId: string, id: string): Promise<Transaction | null> {
-    // คอลัมน์เป็น Postgres uuid สตริงอื่นจะทำให้ Prisma throw; id ที่รูปแบบ
-    // ผิดจึงเป็นเพียงแถวที่ไม่มีอยู่
-    if (!transactionIdParamsSchema.safeParse({ id }).success) {
-      return null;
-    }
-
-    return this.transactionRepository.findById(userId, id);
   }
 
   async update(

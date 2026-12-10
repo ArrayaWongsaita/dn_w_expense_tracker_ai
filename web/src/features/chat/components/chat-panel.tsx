@@ -2,7 +2,7 @@
 
 import { CircleAlertIcon, RotateCcwIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
-import { Alert, AlertAction, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertTitle } from '@/components/ui/alert';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,23 +16,17 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useChatStore } from '../store/chat.store';
-import { ApprovalCard } from './approval-card';
+import { ChatApproval } from './chat-approval';
 import { ChatInput } from './chat-input';
 import { ChatMessages } from './chat-messages';
 
-// panel ทั้งใบ: header ที่มีปุ่มเริ่มใหม่ บทสนทนา (ซึ่งเลื่อนได้) คำขออนุมัติที่
-// ค้างอยู่ แล้วก็ช่องพิมพ์ `onClose` ส่งมาเฉพาะจาก sheet ซึ่งไม่มีที่ให้ปุ่มปิด
-// ของตัวเองข้าง ๆ ปุ่มเริ่มใหม่
+// panel ทั้งใบ: header ที่มีปุ่มเริ่มใหม่ บทสนทนา (ซึ่งเลื่อนได้) แล้วก็ช่องพิมพ์
+// `onClose` ส่งมาเฉพาะจาก sheet ซึ่งไม่มีที่ให้ปุ่มปิดของตัวเองข้าง ๆ ปุ่มเริ่มใหม่
 export function ChatPanel({ onClose }: { onClose?: () => void }) {
-  const status = useChatStore((state) => state.status);
   const busy = useChatStore((state) => state.busy);
-  const approval = useChatStore((state) => state.approval);
   const error = useChatStore((state) => state.error);
-  const connect = useChatStore((state) => state.connect);
-  const reset = useChatStore((state) => state.reset);
+  const newChat = useChatStore((state) => state.newChat);
   const [confirmOpen, setConfirmOpen] = useState(false);
-
-  const connecting = status === 'idle' || status === 'connecting';
 
   return (
     <Card className="flex h-full min-h-0 flex-col gap-0 overflow-hidden py-0">
@@ -43,8 +37,7 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
             type="button"
             variant="ghost"
             size="sm"
-            // ระหว่างที่ API กำลังคิดอยู่ มันจะตอบ CHAT_BUSY จึงไม่ต้องถามไป
-            disabled={status !== 'connected' || busy}
+            disabled={busy}
             onClick={() => setConfirmOpen(true)}
           >
             <RotateCcwIcon data-icon="inline-start" />
@@ -68,34 +61,11 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
           <Alert variant="destructive">
             <CircleAlertIcon />
             <AlertTitle>{error}</AlertTitle>
-            {/* handshake ที่ถูกปฏิเสธทำให้ client หยุดเอง จึงเสนอให้ลองใหม่ด้วย
-                ticket ใหม่ ส่วน error จาก ack ไม่มีปุ่มนี้ */}
-            {status === 'error' && (
-              <AlertAction>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={connect}
-                >
-                  ลองอีกครั้ง
-                </Button>
-              </AlertAction>
-            )}
           </Alert>
         )}
-        {connecting && !error && (
-          <p className="text-sm text-muted-foreground">กำลังเชื่อมต่อ…</p>
-        )}
         <ChatMessages />
+        <ChatApproval />
       </div>
-      {approval && (
-        <div className="max-h-72 shrink-0 overflow-y-auto border-t p-3">
-          {/* ใส่ key ไว้: คำขออนุมัติถัดไปเป็นการ์ดใบใหม่ คำตอบที่เลือกไว้ของใบนี้
-              (และสถานะปิดปุ่มหลังส่ง) จึงต้องไม่ค้างมาถึงใบใหม่ */}
-          <ApprovalCard key={approval.id} approval={approval} />
-        </div>
-      )}
       <div className="shrink-0 border-t p-3">
         <ChatInput />
       </div>
@@ -104,12 +74,12 @@ export function ChatPanel({ onClose }: { onClose?: () => void }) {
           <AlertDialogHeader>
             <AlertDialogTitle>เริ่มแชทใหม่ใช่ไหม</AlertDialogTitle>
             <AlertDialogDescription>
-              ประวัติแชทจะหายไป และคำขอที่ค้างอยู่จะถูกยกเลิก
+              ประวัติแชทจะหายไป
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>ยกเลิก</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void reset()}>
+            <AlertDialogAction onClick={newChat}>
               เริ่มแชทใหม่
             </AlertDialogAction>
           </AlertDialogFooter>

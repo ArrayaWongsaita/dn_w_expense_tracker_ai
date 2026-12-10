@@ -1,45 +1,43 @@
-# พาร์ท 6: tool ดูรายการ
+# พาร์ท 6: tool แก้และลบรายการ
 
 [← พาร์ท 5](part-05.md) · [สารบัญ](README.md) · [พาร์ท 7 →](part-07.md)
 
 ## เป้าหมาย
 
-agent อ่านรายการจริงจากฐานข้อมูลได้ และเห็นเฉพาะของคนที่กำลังคุย
+agent แก้และลบรายการที่มีอยู่ได้ โดยหา id จาก `list_transactions` เอง
 
-**ทบทวนก่อนทำ:** lesson 14, 25, 33 ใน [dn_l_ai](https://github.com/ArrayaWongsaita/dn_l_ai)
+**ทบทวนก่อนทำ:** lesson 33, 34 ใน [dn_l_ai](https://github.com/ArrayaWongsaita/dn_l_ai)
 
 ## ไฟล์ที่แก้
 
-- `api/src/chat/agent/tools/context.ts`
-- `api/src/chat/agent/tools/list-transactions.tool.ts`
-- `api/src/chat/agent/tools/index.ts`
-- `api/src/chat/agent/chat-engine.ts`
-- `api/src/chat/agent/prompt.ts`
+- `api/src/chat/agent/transaction.tools.ts`
+- `api/src/chat/agent/chat-agent.service.ts`
 
 ค้นคำว่า `พาร์ท 6 ข้อ` ในโฟลเดอร์ `api/src/chat/agent/` จะเจอจุดที่ต้องเขียนครบทุกข้อ
 
 ## ขั้นตอน
 
-1. `context.ts`: กำหนด context ของ run ที่มี `userId`
-2. `list-transactions.tool.ts`: เขียน tool `list_transactions` อ่าน `userId` จาก `runtime.context`
-3. `index.ts`: ใส่ tool ใน array
-4. `chat-engine.ts`: ให้ agent ใช้ tools และ `contextSchema` และส่ง `context` ทุก run
-5. `prompt.ts`: บอกให้เรียก tool ดูรายการก่อนตอบ
-
-**ทำไมไม่รับ `userId` เป็น argument:** argument ของ tool ถูกเขียนโดย model ซึ่งผู้ใช้ชักจูงได้ ใครก็อาจขอดูข้อมูลคนอื่น
+1. `updateTransaction`
+   - `schema`: `id` (string) บวกกับทุก field ใน `transactionFields` แบบไม่บังคับ: `z.object({ id: z.string(), ...z.object(transactionFields).partial().shape })`
+   - `fn`: รับ `{ id, ...changes }` แล้วเรียก `transactionService.update(userId, id, changes)` คืน `` `แก้ไขแล้ว: ${...}` ``
+   - `description`: บอกว่าส่งเฉพาะ field ที่จะแก้ และให้หา id จาก `list_transactions` ก่อน
+2. `deleteTransaction`: `schema` มีแค่ `id` แล้วเรียก `transactionService.delete(userId, id)` คืน `'ลบแล้ว'`
+3. ทั้งสอง tool: ถ้า id ไม่ใช่รายการของผู้ใช้คนนี้ service จะ throw `TransactionNotFoundError` (import จาก `../../transaction/transaction.errors.js`) ให้ `catch` แล้วคืน `'ไม่พบรายการนี้'` model จะได้อ่านและบอกผู้ใช้ error อื่นให้ `throw` ต่อ
+4. เพิ่มทั้งสอง tool ลงใน array ที่ return และเพิ่มกฎใน `systemPrompt`: ก่อนแก้หรือลบ ให้หา id ด้วย `list_transactions`
 
 ## ทดสอบ
 
-1. ถาม `ล่าสุดฉันจ่ายอะไรไปบ้าง` ต้องตรงกับรายการบนหน้าจอ
-2. ออกจากระบบ สมัครบัญชีใหม่ ถามคำถามเดิม ต้องบอกว่าไม่มีรายการ
+- `เพิ่มค่ากาแฟ 50 บาท` แล้ว `แก้กาแฟเมื่อกี้เป็น 65 บาท` รีเฟรชหน้า ต้องเห็น 65
+- `ลบรายการกาแฟเมื่อกี้` รีเฟรชหน้า รายการต้องหายไป
+- `ลบรายการ id abc` ต้องได้คำตอบว่าไม่พบ และไม่มีอะไรพัง
 
 ## ถ้าไม่ได้ผล
 
 | อาการ | ลองดู |
 |---|---|
-| ตอบว่าดูข้อมูลไม่ได้ | ลืมใส่ tool ใน `createChatTools` หรือยังไม่ได้ส่ง `tools` ให้ agent |
-| ขึ้นว่าผู้ช่วยทำงานไม่สำเร็จ | ดู log ของ API มักเป็นเพราะไม่ได้ส่ง `context` |
-| แต่งรายการขึ้นมาเอง | บอกใน description ของ tool ให้ชัดว่าใช้ตอนไหน หรือเพิ่มใน system prompt ว่าต้องเรียก tool ก่อนตอบเรื่องรายการ |
+| agent ขอ id จากผู้ใช้ | เพิ่มกฎใน prompt และ `description` ของ tool ให้หา id ด้วย `list_transactions` |
+| แก้แล้ว field อื่นหายไป | ต้องใช้ `.partial()` และส่งเฉพาะ `changes` ไม่ใช่ทุก field |
+| id ผิดแล้วขึ้นว่า "ขออภัย ตอนนี้ตอบไม่ได้" | ยังไม่ได้ `catch` `TransactionNotFoundError` |
 
 ## เฉลย
 

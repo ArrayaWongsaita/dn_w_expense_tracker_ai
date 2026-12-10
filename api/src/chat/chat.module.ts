@@ -1,16 +1,13 @@
 import { Module } from '@nestjs/common';
 import { AppConfigModule } from '../config/app-config.module.js';
+import { TokenModule } from '../token/token.module.js';
 import { TransactionModule } from '../transaction/transaction.module.js';
 import { UserModule } from '../user/user.module.js';
-import { ChatEngine } from './agent/chat-engine.js';
-import { ChatController } from './chat.controller.js';
+import { ChatAgentService } from './agent/chat-agent.service.js';
 import { ChatGateway } from './chat.gateway.js';
-import { ChatService } from './chat.service.js';
-import { ChatTicketService } from './chat-ticket.service.js';
 
 @Module({
-  imports: [AppConfigModule, UserModule, TransactionModule],
-  controllers: [ChatController],
-  providers: [ChatTicketService, ChatEngine, ChatService, ChatGateway],
+  imports: [AppConfigModule, TokenModule, TransactionModule, UserModule],
+  providers: [ChatGateway, ChatAgentService],
 })
 export class ChatModule {}

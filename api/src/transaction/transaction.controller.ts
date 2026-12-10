@@ -7,6 +7,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator.js';
@@ -15,6 +16,10 @@ import {
   createTransactionSchema,
   type CreateTransactionDto,
 } from './dto/create-transaction.dto.js';
+import {
+  updateTransactionSchema,
+  type UpdateTransactionDto,
+} from './dto/update-transaction.dto.js';
 import {
   transactionIdParamsSchema,
   type TransactionIdParamsDto,
@@ -47,6 +52,22 @@ export class TransactionController {
     @Body({ schema: createTransactionSchema }) body: CreateTransactionDto,
   ): Promise<{ data: TransactionDto }> {
     const transaction = await this.transactionService.create(user.id, body);
+
+    return { data: toTransactionDto(transaction) };
+  }
+
+  @Patch(':id')
+  async update(
+    @CurrentUser() user: User,
+    @Param({ schema: transactionIdParamsSchema })
+    params: TransactionIdParamsDto,
+    @Body({ schema: updateTransactionSchema }) body: UpdateTransactionDto,
+  ): Promise<{ data: TransactionDto }> {
+    const transaction = await this.transactionService.update(
+      user.id,
+      params.id,
+      body,
+    );
 
     return { data: toTransactionDto(transaction) };
   }

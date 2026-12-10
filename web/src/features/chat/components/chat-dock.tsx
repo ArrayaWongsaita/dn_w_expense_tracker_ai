@@ -1,7 +1,7 @@
 'use client';
 
 import { MessageCircleIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -13,10 +13,16 @@ import { useChatStore } from '../store/chat.store';
 import { ChatPanel } from './chat-panel';
 
 // ที่อยู่ของ panel จอกว้าง: คอลัมน์ข้างรายการ ยึดอยู่ใต้ header และเลื่อนใน
-// ตัวเอง จอแคบ: sheet ที่เปิดจากปุ่มลอย ซึ่งมีจุดขึ้นตอนมีคำขออนุมัติรออยู่
+// ตัวเอง จอแคบ: sheet ที่เปิดจากปุ่มลอย
 export function ChatDock() {
-  const approval = useChatStore((state) => state.approval);
   const [open, setOpen] = useState(false);
+  const connect = useChatStore((state) => state.connect);
+  const disconnect = useChatStore((state) => state.disconnect);
+  // ต่อ socket ที่นี่ที่เดียว เพราะ ChatPanel ถูก render สองที่ (คอลัมน์และ sheet)
+  useEffect(() => {
+    connect();
+    return disconnect;
+  }, [connect, disconnect]);
 
   return (
     <>
@@ -27,16 +33,10 @@ export function ChatDock() {
         type="button"
         size="icon-lg"
         className="fixed right-4 bottom-4 z-40 size-12 shadow-lg lg:hidden"
-        aria-label={approval ? 'เปิดแชท มีคำขอรออยู่' : 'เปิดแชท'}
+        aria-label="เปิดแชท"
         onClick={() => setOpen(true)}
       >
         <MessageCircleIcon />
-        {approval && (
-          <span
-            aria-hidden="true"
-            className="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive"
-          />
-        )}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         {/* panel มี header ของตัวเองอยู่แล้ว title ของ sheet จึงมีไว้ให้

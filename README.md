@@ -27,7 +27,6 @@ pnpm start:dev
 | `DATABASE_URL`, `JWT_SECRET` | ฐานข้อมูลหลักและการเข้าสู่ระบบ |
 | `API_KEY`, `BASE_URL`, `LLM_MODEL` | model ของผู้ช่วย (endpoint แบบ OpenAI) |
 | `LANGGRAPH_DATABASE_URL` | ฐานข้อมูลเก็บประวัติแชท แยกจากฐานหลัก ต้องสร้างฐานข้อมูลเปล่าไว้ก่อน ตารางสร้างให้เองตอนเริ่ม |
-| `WEB_ORIGIN` | ที่อยู่เว็บที่ต่อแชทได้ (`http://localhost:3000`) |
 
 เปิดอีก terminal
 
@@ -46,11 +45,11 @@ pnpm dev
 
 `pnpm seed` รันซ้ำได้ จะสร้างข้อมูลของบัญชีตัวอย่างใหม่โดยนับจากวันที่รัน ไม่แตะบัญชีอื่น
 
-ถ้าไม่มี PostgreSQL ในเครื่อง ใช้ `docker compose up -d` ใน `api/` ได้ (พอร์ต 5440) แล้วตั้ง `DATABASE_URL="postgresql://expense:expense@localhost:5440/expense_tracker?schema=public"` และสร้างฐานข้อมูลประวัติแชทด้วย `docker compose exec db createdb -U expense expense_langgraph`
+ถ้าไม่มี PostgreSQL ในเครื่อง ใช้ `docker compose up -d` ใน `api/` ได้ (พอร์ต 5440) แล้วตั้ง `DATABASE_URL="postgresql://expense:expense@localhost:5440/expense_tracker?schema=public"` และสร้างฐานข้อมูลประวัติแชทด้วย `docker compose exec db createdb -U expense expense_langgraph` แล้วตั้ง `LANGGRAPH_DATABASE_URL="postgresql://expense:expense@localhost:5440/expense_langgraph"`
 
 ## ผู้ช่วย (แชท)
 
-หน้าแรกมีแชทกับผู้ช่วย (จอแคบกดปุ่มลอยมุมขวาล่าง) ความสามารถของผู้ช่วยคือสิ่งที่คุณจะเขียนใน [แล็บ](docs/lab/README.md) ข้อความแชทและรายการที่ผู้ช่วยอ่านจะถูกส่งไปยังผู้ให้บริการ model ตาม `BASE_URL`
+หน้าแรกมีแชทกับผู้ช่วย (จอแคบกดปุ่มลอยมุมขวาล่าง) คุยกับ API ผ่าน Socket.IO ตอนเริ่มต้นผู้ช่วยแค่พิมพ์ข้อความกลับมา (echo) ความสามารถจริงคือสิ่งที่คุณจะเขียนใน [แล็บ](docs/lab/README.md) ข้อความแชทและรายการที่ผู้ช่วยอ่านจะถูกส่งไปยังผู้ให้บริการ model ตาม `BASE_URL`
 
 ## เอกสาร
 

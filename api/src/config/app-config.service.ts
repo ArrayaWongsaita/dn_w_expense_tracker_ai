@@ -34,10 +34,4 @@ export class AppConfigService {
       url: this.configService.get('LANGGRAPH_DATABASE_URL', { infer: true }),
     };
   }
-
-  get web() {
-    return {
-      origin: this.configService.get('WEB_ORIGIN', { infer: true }),
-    };
-  }
 }

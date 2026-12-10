@@ -1,33 +1,45 @@
-# พาร์ท 2: คำตอบทยอยขึ้น
+# พาร์ท 2: เปลี่ยนเป็น agent
 
 [← พาร์ท 1](part-01.md) · [สารบัญ](README.md) · [พาร์ท 3 →](part-03.md)
 
 ## เป้าหมาย
 
-ผู้ใช้เห็นคำตอบทีละส่วนระหว่างที่ model กำลังเขียน
+ใช้ `createAgent` พร้อม system prompt ที่บอกบทบาทและวันที่วันนี้ เพื่อเตรียมใส่ความจำ tool และ middleware ในพาร์ทต่อ ๆ ไป
 
-**ทบทวนก่อนทำ:** lesson 15 ใน [dn_l_ai](https://github.com/ArrayaWongsaita/dn_l_ai)
+**ทบทวนก่อนทำ:** lesson 17, 20 ใน [dn_l_ai](https://github.com/ArrayaWongsaita/dn_l_ai)
 
 ## ไฟล์ที่แก้
 
-- `api/src/chat/agent/chat-engine.ts`
+- `api/src/chat/agent/chat-agent.service.ts`
 
-ค้นคำว่า `พาร์ท 2 ข้อ` ในโฟลเดอร์ `api/src/chat/agent/` จะเจอจุดที่ต้องเขียนครบทุกข้อ
+ค้นคำว่า `พาร์ท 2 ข้อ` ในไฟล์นี้ จะเจอจุดที่ต้องเขียนครบทุกข้อ
 
 ## ขั้นตอน
 
-1. ใน `reply`: เปลี่ยนจากเรียกครั้งเดียวเป็น stream เรียก `onToken` ทุก chunk และต่อข้อความเก็บลง `historyStore` เมื่อจบ
+1. นอกคลาส เขียนสองฟังก์ชัน
+   - `today()` คืนวันที่วันนี้ตามเวลาไทยแบบ `YYYY-MM-DD` ใช้ `new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' })`
+   - `systemPrompt(today)` คืนข้อความที่บอกว่าเป็นผู้ช่วยจดรายรับรายจ่าย ตอบภาษาไทยสั้น ๆ ไม่ใช้ markdown และ "วันนี้คือ ..." (model ไม่รู้วันที่เอง)
+2. ในคลาส เขียนเมธอด `private buildAgent()` คืน `createAgent({ model, systemPrompt })` (`createAgent` import จาก `langchain`)
+3. ใน `reply`: เปลี่ยนจาก `this.model.stream(text)` เป็น `this.buildAgent().stream(...)`
+   - input คือ `{ messages: [{ role: 'user', content: text }] }`
+   - option `{ streamMode: 'messages' }` จะได้ข้อความทีละ token
+   - แต่ละรอบของ `for await` ได้ `[chunk, metadata]` ให้ `yield chunk.text` เฉพาะเมื่อ `metadata.langgraph_node === 'model_request'` และ `chunk.text` ไม่ว่าง
+
+ทำไมต้องกรอง node: agent มีหลาย node (model, tool) พอมี tool ในพาร์ท 4 ผลของ tool จะถูก stream ออกมาด้วย เราอยากส่งให้ผู้ใช้เฉพาะคำตอบของ model
 
 ## ทดสอบ
 
-พิมพ์ `เล่านิทานสั้น ๆ หนึ่งเรื่อง` ต้องเห็นข้อความยาวขึ้นเรื่อย ๆ และเมื่อจบแล้วข้อความยังอยู่ครบ
+- `วันนี้วันที่เท่าไหร่` ต้องได้วันที่ของวันนี้
+- `คุณทำอะไรได้` ควรตอบในบทบาทผู้ช่วยจดรายรับรายจ่าย
+- คำตอบยังทยอยขึ้นเหมือนพาร์ท 1
 
 ## ถ้าไม่ได้ผล
 
 | อาการ | ลองดู |
 |---|---|
-| ขึ้นมาทีเดียวทั้งก้อน | ต้องเรียก `onToken` ในลูป ไม่ใช่หลังลูป |
-| ข้อความหายตอนจบ | ยังไม่ได้เก็บข้อความเต็มลง `historyStore` |
+| ไม่มีข้อความออกมาเลย | ชื่อ node ต้องเป็น `'model_request'` และต้องใส่ `streamMode: 'messages'` |
+| ตอบวันที่ผิด | ใส่ `today()` ลงใน prompt หรือยัง และ `buildAgent` เรียก `systemPrompt(today())` หรือเปล่า |
+| TypeScript บอกว่า destructure `[chunk, metadata]` ไม่ได้ | ลืม `streamMode: 'messages'` |
 
 ## เฉลย
 

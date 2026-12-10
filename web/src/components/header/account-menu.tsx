@@ -28,9 +28,8 @@ export function AccountMenu({ email }: { email: string }) {
   const [isPending, startTransition] = useTransition();
 
   function logout() {
-    // ก่อนอย่างอื่นเลย: บัญชีถัดไปที่เปิดในแท็บนี้ต้องไม่เจอ socket, ข้อความ หรือ
-    // คำขออนุมัติที่ค้างอยู่ของบัญชีก่อน
-    useChatStore.getState().disconnect();
+    // ก่อนอย่างอื่นเลย: บัญชีถัดไปที่เปิดในแท็บนี้ต้องไม่เจอข้อความแชทของบัญชีก่อน
+    useChatStore.getState().reset();
 
     startTransition(async () => {
       try {

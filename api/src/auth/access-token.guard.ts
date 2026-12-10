@@ -37,7 +37,9 @@ export class AccessTokenGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
 
-    if (isPublic) {
+    // guard นี้ตรวจเฉพาะ HTTP ส่วน WebSocket ตรวจ token ครั้งเดียวตอน
+    // เชื่อมต่อ ใน AuthenticatedGateway.afterInit()
+    if (isPublic || context.getType() !== 'http') {
       return true;
     }
 

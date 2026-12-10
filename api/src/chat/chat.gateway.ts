@@ -1,162 +1,87 @@
-import { Logger } from '@nestjs/common';
 import {
   ConnectedSocket,
   MessageBody,
   SubscribeMessage,
   WebSocketGateway,
-  WebSocketServer,
-  type OnGatewayInit,
 } from '@nestjs/websockets';
-import type { Server, Socket } from 'socket.io';
-import { Public } from '../auth/public.decorator.js';
-import { UserService } from '../user/user.service.js';
-import { ChatTicketService } from './chat-ticket.service.js';
-import { ChatService } from './chat.service.js';
-import type { ChatAck } from './chat.types.js';
-import { chatDecideSchema } from './dto/chat-decide.dto.js';
-import { chatSendSchema } from './dto/chat-send.dto.js';
+import { AuthenticatedGateway } from '../socket/authenticated.gateway.js';
+import type { AuthenticatedSocket } from '../socket/socket.types.js';
+import { ChatAgentService } from './agent/chat-agent.service.js';
 
-// handshake ใส่ผู้ใช้ไว้ที่นี่ ทุก event อ่านจาก socket เท่านั้น ไม่เคย
-// อ่านจาก payload
-type ChatSocket = Socket & { data: { userId: string } };
-
-// AccessTokenGuard แบบ global จะอ่าน HTTP request จาก socket แล้ว throw ทุก
-// event การตรวจ ticket ใน handshake จึงเป็นการลงชื่อเข้าใช้ของ socket แทน
-@Public()
-@WebSocketGateway()
-export class ChatGateway implements OnGatewayInit {
-  private readonly logger = new Logger(ChatGateway.name);
-
-  @WebSocketServer()
-  server: Server;
-
-  constructor(
-    private readonly chatService: ChatService,
-    private readonly ticketService: ChatTicketService,
-    private readonly userService: UserService,
-  ) {}
-
-  afterInit(server: Server): void {
-    this.chatService.events.on('state', (userId, state) => {
-      server.to(userRoom(userId)).emit('chat:state', state);
-    });
-    this.chatService.events.on('token', (userId, delta) => {
-      server.to(userRoom(userId)).emit('chat:token', { delta });
-    });
-    this.chatService.events.on('error', (userId, code) => {
-      server.to(userRoom(userId)).emit('chat:error', { code });
-    });
-    this.chatService.events.on('changed', (userId) => {
-      server.to(userRoom(userId)).emit('transactions:changed');
-    });
-
-    server.use((socket, next) => {
-      void this.authenticate(socket, next);
-    });
+// event ของ namespace "chat"
+//   client → "message"          { text }       ส่งข้อความ
+//   client → "approval:decide"  { approved }   true = อนุญาต, false = ไม่อนุญาต
+//   client → "chat:reset"                      เริ่มแชทใหม่ (ลบประวัติ)
+//   server → "message:chunk"    { text }       คำตอบทีละส่วน
+//   server → "approval:request" string[]       agent ขออนุญาตก่อนเพิ่ม แก้ ลบ
+//   server → "message:done"                    จบรอบนี้ (ส่งเสมอ)
+//
+// การตรวจ token และการเชื่อมต่ออยู่ใน AuthenticatedGateway
+// cors เปิดให้ทุก origin ได้ เพราะยืนยันตัวตนด้วย token ใน handshake ไม่ใช่
+// cookie เว็บอื่นจึงเชื่อมต่อแทนผู้ใช้ไม่ได้ถ้าไม่มี token
+@WebSocketGateway({ namespace: 'chat', cors: { origin: true } })
+export class ChatGateway extends AuthenticatedGateway {
+  constructor(private readonly chatAgent: ChatAgentService) {
+    super();
   }
 
-  @SubscribeMessage('chat:sync')
-  async sync(@ConnectedSocket() socket: ChatSocket): Promise<ChatAck> {
-    return this.respond(() => this.chatService.sync(socket.data.userId));
-  }
+  @SubscribeMessage('message')
+  async handleMessage(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() body: { text: string },
+  ) {
+    const userId = client.data.user.id;
 
-  @SubscribeMessage('chat:send')
-  async send(
-    @ConnectedSocket() socket: ChatSocket,
-    @MessageBody() payload: unknown,
-  ): Promise<ChatAck> {
-    const parsed = chatSendSchema.safeParse(payload);
-
-    if (!parsed.success) {
-      return { ok: false, code: 'INVALID_INPUT' };
+    // ยังมีคำขออนุญาตค้างอยู่ (เช่นรีเฟรชหน้าไป) ต้องตอบคำขอนั้นก่อน
+    const pending = await this.chatAgent.pendingApproval(userId);
+    if (pending) {
+      client.emit('approval:request', pending);
+      client.emit('message:done');
+      return;
     }
 
-    return this.respond(() =>
-      this.chatService.send(socket.data.userId, parsed.data),
-    );
+    await this.streamToClient(client, this.chatAgent.reply(userId, body.text));
   }
 
-  @SubscribeMessage('chat:decide')
-  async decide(
-    @ConnectedSocket() socket: ChatSocket,
-    @MessageBody() payload: unknown,
-  ): Promise<ChatAck> {
-    const parsed = chatDecideSchema.safeParse(payload);
-
-    if (!parsed.success) {
-      return { ok: false, code: 'INVALID_INPUT' };
-    }
-
-    return this.respond(() =>
-      this.chatService.decide(socket.data.userId, parsed.data),
+  @SubscribeMessage('approval:decide')
+  async handleDecision(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() body: { approved: boolean },
+  ) {
+    const userId = client.data.user.id;
+    await this.streamToClient(
+      client,
+      this.chatAgent.resume(userId, body.approved),
     );
   }
 
   @SubscribeMessage('chat:reset')
-  async reset(@ConnectedSocket() socket: ChatSocket): Promise<ChatAck> {
-    return this.respond(() => this.chatService.reset(socket.data.userId));
+  async handleReset(@ConnectedSocket() client: AuthenticatedSocket) {
+    await this.chatAgent.reset(client.data.user.id);
   }
 
-  // handshake คือทางเข้าทางเดียว: ต้องมี ticket ที่ยังใช้ได้และไม่หมดอายุ
-  // ของผู้ใช้ที่ยังอยู่ และมาจาก web origin ที่ adapter อนุญาต
-  private async authenticate(
-    socket: Socket,
-    next: (error?: Error) => void,
-  ): Promise<void> {
+  // ส่งคำตอบทีละส่วน ถ้า agent หยุดรออนุญาตก็ส่งคำขอให้ client ด้วย
+  private async streamToClient(
+    client: AuthenticatedSocket,
+    reply: AsyncGenerator<string>,
+  ) {
     try {
-      const auth = socket.handshake.auth as { ticket?: unknown } | undefined;
-      const ticket = auth?.ticket;
-
-      if (typeof ticket !== 'string') {
-        next(new Error('UNAUTHENTICATED'));
-        return;
+      for await (const text of reply) {
+        client.emit('message:chunk', { text });
       }
 
-      const claims = await this.ticketService.verify(ticket);
-      const user = claims && (await this.userService.findById(claims.userId));
-      const expiresIn = claims
-        ? claims.sessionExpiresAt * 1000 - Date.now()
-        : 0;
-
-      if (!claims || !user || expiresIn <= 0) {
-        next(new Error('UNAUTHENTICATED'));
-        return;
+      const pending = await this.chatAgent.pendingApproval(client.data.user.id);
+      if (pending) {
+        client.emit('approval:request', pending);
       }
-
-      socket.data.userId = user.id;
-      void socket.join(userRoom(user.id));
-
-      // จบ session ก็จบ socket ด้วย แม้จะเป็นแท็บที่เปิดค้างไว้
-      const timer = setTimeout(() => socket.disconnect(true), expiresIn);
-      socket.once('disconnect', () => clearTimeout(timer));
-
-      next();
     } catch (error) {
-      this.logFailure(error);
-      next(new Error('UNAUTHENTICATED'));
+      this.logger.error('Chat agent failed', error);
+      client.emit('message:chunk', {
+        text: 'ขออภัย ตอนนี้ตอบไม่ได้ ลองใหม่อีกครั้ง',
+      });
+    } finally {
+      // ส่งเสมอ ไม่อย่างนั้นฝั่ง client จะรอ (busy) ค้าง
+      client.emit('message:done');
     }
   }
-
-  // handler ไม่ throw: global HTTP filter ของ Nest ไม่ทำงานกับ gateway
-  // และ adapter จะแค่ log error โดยไม่ตอบ client
-  private async respond(action: () => Promise<ChatAck>): Promise<ChatAck> {
-    try {
-      return await action();
-    } catch (error) {
-      this.logFailure(error);
-
-      // ในบรรดา code ทั้งสี่ อันนี้บอก client ให้ลองใหม่
-      return { ok: false, code: 'CHAT_BUSY' };
-    }
-  }
-
-  // ไม่มีข้อความหรือ ticket เด็ดขาด แค่พอให้หา bug ได้
-  private logFailure(error: unknown): void {
-    const name = error instanceof Error ? error.name : typeof error;
-    this.logger.error(`chat socket failed (${name})`);
-  }
-}
-
-function userRoom(userId: string): string {
-  return `user:${userId}`;
 }

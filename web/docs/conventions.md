@@ -11,7 +11,7 @@
 | Styling         | Tailwind CSS v4, shadcn/ui (base `radix`, style `nova`, icon `lucide`) |
 | Form            | react-hook-form + zod 4 (`@hookform/resolvers`)                        |
 | HTTP client     | axios (ใช้ฝั่ง server เท่านั้น)                                              |
-| State / socket  | zustand (ฝั่ง browser) + socket.io-client (ดูหัวข้อแชท)                     |
+| State / socket  | zustand (ฝั่ง browser)                                                   |
 | Package manager | pnpm                                                                   |
 
 Next.js เวอร์ชันนี้มี breaking changes จากที่คุ้นเคย ก่อนใช้ API ไหนให้อ่านคู่มือใน `node_modules/next/dist/docs/` ก่อน
@@ -55,6 +55,10 @@ src/
 │       ├── store/            # zustand store       <name>.store.ts
 │       ├── types.ts          # type ของ feature
 │       └── current-user.ts   # (auth) getCurrentUser สำหรับ Server Component
+├── shared/
+│   └── socket/               # socket.io ที่ใช้ร่วมกันหลาย feature (client)
+│       ├── socket.store.ts   # useSocketStore: connect(namespace) / disconnect
+│       └── socket-token.action.ts  # getSocketTokenAction ให้ token ตอน handshake
 ├── lib/
 │   ├── api.ts                # axios instance แนบ token ให้เอง, ApiError, toFieldErrors (server)
 │   ├── session.ts            # cookie เก็บ access token: set/get/clear (server)
@@ -106,7 +110,15 @@ Client Component  →  Server Action  →  features/<f>/api  →  lib/api (axios
 - ค่าจาก URL ที่ใส่ใน path ของ API ต้องผ่าน `encodeURIComponent` เช่น `/transactions/${encodeURIComponent(id)}` ไม่อย่างนั้นค่าอย่าง `../auth/me` จะพาไปเรียก endpoint อื่น
 - ส่ง body โดยเลือก field เอง ห้ามส่ง object จากฟอร์มไปทั้งก้อน เช่น อย่าให้ `confirmPassword` หลุดไป
 - web ประกาศ type ของตัวเองใน `features/<f>/types.ts` ห้าม import type จาก repo `api` วันที่ส่งมาทาง JSON ใช้ type `string`
-- ข้อยกเว้นเดียวของกฎนี้คือ Socket.IO ของแชทที่เบราว์เซอร์ต่อกับ API เอง เพราะต้องถือการเชื่อมต่อไว้ ใช้ `NEXT_PUBLIC_SOCKET_URL` (ดูหัวข้อแชท)
+
+### ข้อยกเว้น: socket
+
+socket.io ต่อตรงจาก browser ไป NestJS (`NEXT_PUBLIC_SOCKET_URL`) เพราะ Next.js ส่งต่อ WebSocket ให้ไม่ได้
+
+- สร้าง socket ผ่าน `useSocketStore.getState().connect(namespace)` ใน `shared/socket/socket.store.ts` เท่านั้น ห้ามเรียก `io()` เอง
+- token ส่งใน `auth` ของ handshake โดย `auth` เป็นฟังก์ชันที่เรียก `getSocketTokenAction()` ทุกครั้งที่ (re)connect ห้ามเก็บ token ไว้ใน state หรือที่อื่น (ดูหัวข้อ Session)
+- API ตรวจ token ตอนเชื่อมต่อครั้งเดียว ถ้าไม่ผ่าน client ได้ `connect_error` และ socket.io ไม่ต่อใหม่เอง
+- connect, ผูก listener (`socket.on`) และ emit อยู่ใน store ของ feature ห้ามทำใน component
 
 ## Error
 
@@ -189,18 +201,21 @@ type XxxActionResult =
   - component ที่เรียกต้องอยู่ใน `<Suspense>` เพราะ `cacheComponents` ห้ามอ่าน cookie นอก Suspense ส่วนอื่นของหน้าจะได้อยู่ใน static shell และแสดงทันที fallback ควรมีขนาดเท่าของจริงเพื่อไม่ให้หน้ากระตุก เช่น `AccountMenuFallback`
   - ถ้า redirect เกิดใน Suspense หลังส่ง shell ไปแล้ว Next จะส่งคำสั่ง redirect มาทาง stream แทน status 307 ผู้ใช้จึงอาจเห็น shell แวบหนึ่งก่อนเปลี่ยนหน้า
 - logout คือ `logoutAction()` ที่เรียก `clearAccessToken()` ลบ cookie อย่างเดียว เพราะ API ไม่มีที่ให้ยกเลิก token ตัว token จึงยังใช้ได้จนหมดอายุ จากนั้น client ไป `/login` ด้วย `startTransition(() => router.push('/login'))`
-  - ก่อนเรียก `logoutAction()` ต้องเรียก `useChatStore.getState().disconnect()` ด้วย ไม่งั้นบัญชีถัดไปในแท็บเดิมจะเห็นแชทและ socket ของคนก่อน
+  - ก่อนเรียก `logoutAction()` ต้องเรียก `useChatStore.getState().reset()` ด้วย ไม่งั้นบัญชีถัดไปในแท็บเดิมจะเห็นแชทของคนก่อน
 
-## แชท (Socket.IO)
+## แชท
 
-- `features/chat/` ต่อ API ด้วย Socket.IO จากเบราว์เซอร์ตรง ๆ เพราะต้องถือการเชื่อมต่อไว้ ไม่ใช่คำขอสั้น ๆ ที่จบในหนึ่ง Server Action
-  - ที่อยู่ socket มาจาก `NEXT_PUBLIC_SOCKET_URL` ซึ่งเป็นค่าสาธารณะตัวเดียวของ web (`API_URL` ยังอยู่ฝั่ง server เท่านั้น) เพราะเบราว์เซอร์ต้องรู้ว่าจะต่อไปที่ไหน
-  - ส่วนที่ต้องใช้ token ยังผ่าน Server Action: `getChatTicketAction()` ขอตั๋วอายุ 60 วินาทีจาก `POST /chat/ticket` แล้วส่งให้ socket ใช้เป็น `auth` ตัวตั๋วใช้ได้เฉพาะ handshake ส่วนตัวจริงของ token ไม่เคยออกจาก cookie
-- `store/chat.store.ts` เป็นเจ้าของ socket ทั้งตัว สร้างใน `connect()` ไม่ใช่ตอน render และเก็บไว้นอก state ของ zustand สถานะและคำสั่ง `connect`, `disconnect`, `send`, `decide`, `reset` อยู่ใน store เดียวกัน component แค่อ่านค่าที่ต้องใช้
-- `components/chat-connection.tsx` เป็นที่เดียวที่เรียก `connect()`/`disconnect()` และเป็นที่เดียวที่ `router.refresh()` ตาม `dataVersion` ใน transition เหมือนการเปลี่ยนข้อมูลอื่น
-- ข้อความ error จาก ack และจาก `chat:error` แปลเป็นภาษาไทยใน store component ไม่ต้องแปลซ้ำ
-- การ์ดขออนุญาตใช้ `formatAmount` / `formatDate` จาก `features/transaction/format` (และ type `Transaction`) ร่วมกับ feature รายการ เพราะเป็นข้อมูลชุดเดียวกัน ถ้ารูปแบบตัวเลขหรือวันที่เปลี่ยน แก้ที่เดียวนั้น
-- ห้าม log ตัวตั๋วหรือข้อความแชท
+- `features/chat/` มี `chat-dock` (คอลัมน์จอกว้าง / sheet จอแคบ), `chat-panel`, `chat-messages`, `chat-approval`, `chat-input` และ `store/chat.store.ts` ที่เก็บข้อความกับสถานะ `busy` / `error` ใน zustand
+- คุยกับ API ผ่าน socket namespace `chat` (ดู "ข้อยกเว้น: socket")
+  - `ChatDock` เรียก `connect()` ของ store ตอน mount และ `disconnect()` ตอน unmount ต่อที่นี่ที่เดียวเพราะ `ChatPanel` ถูก render สองที่
+  - `send()` emit event `message` เป็น `{ text }` แล้วตั้ง `busy`
+  - API ตอบแบบ stream: `message:chunk` `{ text }` ทีละส่วน ต่อท้ายข้อความ `assistant` ล่าสุด (token แรกสร้างข้อความใหม่) แล้วจบด้วย `message:done` ซึ่งปลด `busy` API ส่ง `message:done` เสมอแม้ agent จะพัง
+  - คำตอบมาจาก LangChain agent ใน API ที่จำประวัติแยกตามผู้ใช้
+  - ก่อนเพิ่ม แก้ หรือลบรายการ agent จะหยุดขออนุญาต: API ส่ง `approval:request` เป็น `string[]` (ข้อความภาษาไทยที่ API เขียนมาแล้ว) store เก็บไว้ใน `approval` แล้ว `chat-approval` แสดงการ์ด ผู้ใช้กดปุ่มแล้ว `decide(approved)` emit `approval:decide` `{ approved: boolean }` คำตอบหลังจากนั้นมาทาง `message:chunk` / `message:done` เหมือนเดิม
+  - ระหว่างที่มี `approval` ส่งข้อความใหม่ไม่ได้ ถ้ารีเฟรชหน้าแล้วส่งข้อความ API จะส่ง `approval:request` ที่ค้างอยู่กลับมาแทน
+  - ปุ่ม "เริ่มแชทใหม่" เรียก `newChat()` ซึ่ง emit `chat:reset` ให้ API ลบประวัติที่ agent จำไว้ แล้วล้างหน้าจอ ส่วน `reset()` ล้างหน้าจออย่างเดียว ใช้ตอน logout
+- component แค่อ่านค่าจาก store ห้ามใส่ logic การสื่อสารใน component
+- ห้าม log ข้อความแชท
 
 ## Server Actions
 
