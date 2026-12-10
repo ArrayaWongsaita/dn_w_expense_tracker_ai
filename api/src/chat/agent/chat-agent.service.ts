@@ -10,12 +10,13 @@ import { AppConfigService } from '../../config/app-config.service.js';
 import { TransactionService } from '../../transaction/transaction.service.js';
 import { createTransactionTools } from './transaction.tools.js';
 
-// พาร์ท 4 ข้อ 4
+// พาร์ท 5 ข้อ 3
 function systemPrompt(today: string): string {
   return `คุณเป็นผู้ช่วยจดรายรับรายจ่ายของแอป Expense Tracker
 ตอบเป็นภาษาไทย สั้น กระชับ เป็นข้อความธรรมดา ไม่ใช้ markdown
 วันนี้คือ ${today} ใช้วันนี้เมื่อผู้ใช้ไม่บอกวันที่
-ใช้ tool เพื่อดูและจัดการรายการ ห้ามเดาข้อมูลหรือ id เอง`;
+ใช้ tool เพื่อดูและจัดการรายการ ห้ามเดาข้อมูลหรือ id เอง
+อย่าบอกว่าทำสำเร็จ ถ้าผลจาก tool ไม่ได้บอกเช่นนั้น`;
 }
 
 function today(): string {
@@ -30,7 +31,6 @@ export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     config: AppConfigService,
-    // พาร์ท 4 ข้อ 2
     private readonly transactionService: TransactionService,
   ) {
     this.model = new ChatOpenAI({
@@ -75,7 +75,6 @@ export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
   private buildAgent(userId: string) {
     return createAgent({
       model: this.model,
-      // พาร์ท 4 ข้อ 3
       tools: createTransactionTools(this.transactionService, userId),
       systemPrompt: systemPrompt(today()),
       checkpointer: this.checkpointer,
