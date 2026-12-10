@@ -7,11 +7,15 @@ import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
 import { ChatOpenAI } from '@langchain/openai';
 import { createAgent } from 'langchain';
 import { AppConfigService } from '../../config/app-config.service.js';
+import { TransactionService } from '../../transaction/transaction.service.js';
+import { createTransactionTools } from './transaction.tools.js';
 
+// พาร์ท 4 ข้อ 4
 function systemPrompt(today: string): string {
   return `คุณเป็นผู้ช่วยจดรายรับรายจ่ายของแอป Expense Tracker
 ตอบเป็นภาษาไทย สั้น กระชับ เป็นข้อความธรรมดา ไม่ใช้ markdown
-วันนี้คือ ${today} ใช้วันนี้เมื่อผู้ใช้ไม่บอกวันที่`;
+วันนี้คือ ${today} ใช้วันนี้เมื่อผู้ใช้ไม่บอกวันที่
+ใช้ tool เพื่อดูและจัดการรายการ ห้ามเดาข้อมูลหรือ id เอง`;
 }
 
 function today(): string {
@@ -22,20 +26,21 @@ function today(): string {
 export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
   private readonly model: ChatOpenAI;
 
-  // พาร์ท 3 ข้อ 1, 5
   private readonly checkpointer: PostgresSaver;
 
-  constructor(config: AppConfigService) {
+  constructor(
+    config: AppConfigService,
+    // พาร์ท 4 ข้อ 2
+    private readonly transactionService: TransactionService,
+  ) {
     this.model = new ChatOpenAI({
       model: config.llm.model,
       apiKey: config.llm.apiKey,
       configuration: { baseURL: config.llm.baseUrl },
     });
-    // พาร์ท 3 ข้อ 5
     this.checkpointer = PostgresSaver.fromConnString(config.langgraph.url);
   }
 
-  // พาร์ท 3 ข้อ 5
   async onModuleInit() {
     await this.checkpointer.setup();
   }
@@ -45,9 +50,8 @@ export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
   }
 
   async *reply(userId: string, text: string): AsyncGenerator<string> {
-    const stream = await this.buildAgent().stream(
+    const stream = await this.buildAgent(userId).stream(
       { messages: [{ role: 'user', content: text }] },
-      // พาร์ท 3 ข้อ 3
       { ...this.runConfig(userId), streamMode: 'messages' },
     );
 
@@ -65,20 +69,19 @@ export class ChatAgentService implements OnModuleInit, OnModuleDestroy {
   }
 
   async reset(userId: string): Promise<void> {
-    // พาร์ท 3 ข้อ 4
     await this.checkpointer.deleteThread(userId);
   }
 
-  private buildAgent() {
+  private buildAgent(userId: string) {
     return createAgent({
       model: this.model,
+      // พาร์ท 4 ข้อ 3
+      tools: createTransactionTools(this.transactionService, userId),
       systemPrompt: systemPrompt(today()),
-      // พาร์ท 3 ข้อ 2
       checkpointer: this.checkpointer,
     });
   }
 
-  // พาร์ท 3 ข้อ 3
   private runConfig(userId: string) {
     return { configurable: { thread_id: userId } };
   }
