@@ -22,12 +22,12 @@ export class ChatGateway extends AuthenticatedGateway {
   ) {
     const userId = client.data.user.id;
 
-    const pending = await this.chatAgent.pendingApproval(userId);
-    if (pending) {
-      client.emit('approval:request', pending);
-      client.emit('message:done');
-      return;
-    }
+    // const pending = await this.chatAgent.pendingApproval(userId);
+    // if (pending) {
+    //   client.emit('approval:request', pending);
+    //   client.emit('message:done');
+    //   return;
+    // }
 
     await this.streamToClient(client, this.chatAgent.reply(userId, body.text));
   }
